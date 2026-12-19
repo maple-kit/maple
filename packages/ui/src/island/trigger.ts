@@ -1,11 +1,12 @@
 /**
  * `Maple.IslandTrigger`: the pill, and the whole of the island at rest.
  *
- * One number, and it is the open one — everything not resolved, unpinned
- * included. Splitting it into "open · lost" was tried and read as noise:
- * whether a comment is dealt with is the question a count answers. It is also
- * the island's handle: dragging it moves the island out of the way of the
- * thing under review, and lets go into the nearest corner.
+ * One number, and it follows the filter: open by default, and the drafts, the
+ * resolved or the unpinned when one of those is on. Splitting open into
+ * "open · lost" was tried and read as noise. Drafts waiting to be published are
+ * not folded in: they sit beside the pill (`IslandDrafts`), where they cannot
+ * be mistaken for a comment anyone else can read. The pill is also the island's
+ * handle: dragging it moves the island out of the way of the thing under review.
  */
 
 import { useMaple } from "@maple-kit/react";
@@ -15,8 +16,10 @@ import { cx } from "../cx.js";
 import { dataAttributes } from "../data.js";
 import { renderPart } from "../part.js";
 import { useIsland } from "./context.js";
-import { openLabel, triggerLabel } from "./language.js";
+import { countsFor } from "./comments.js";
+import { pillLabel, triggerLabel } from "./language.js";
 import { Leaf } from "./leaf.js";
+import { useSavedDrafts } from "./saved.js";
 
 import type { PartProps } from "../part.js";
 import type { ReactNode } from "react";
@@ -28,12 +31,16 @@ export interface IslandTriggerProps extends PartProps {
 
 const PART = "<Maple.IslandTrigger>";
 
-/** `8 open`, and the hit area a thumb needs around it. */
+/** `8 open`, or whatever the filter counts, and the hit area a thumb needs around it. */
 export const IslandTrigger = /** @__PURE__ */ forwardRef<HTMLButtonElement, IslandTriggerProps>(
   function IslandTrigger(props, ref) {
     const { asChild, children, className, ...rest } = props;
     const island = useIsland(PART);
-    const { openCount, pick } = useMaple();
+    const { comments, filter, openCount, pick, showResolved } = useMaple();
+    const drafts = useSavedDrafts();
+    const count =
+      filter === "all" ? openCount : countsFor(comments, showResolved, drafts.length)[filter];
+    const said = pillLabel(filter, count);
 
     return renderPart(
       "button",
@@ -44,7 +51,7 @@ export const IslandTrigger = /** @__PURE__ */ forwardRef<HTMLButtonElement, Isla
         ...rest,
         "aria-controls": island.contentId,
         "aria-expanded": island.phase !== "closed",
-        "aria-label": triggerLabel(openCount),
+        "aria-label": triggerLabel(said),
         className: cx("mk-pill mk-hit", className),
         onClick: () => {
           if (!island.drag.moved()) island.setOpen(island.phase === "closed");
@@ -56,7 +63,7 @@ export const IslandTrigger = /** @__PURE__ */ forwardRef<HTMLButtonElement, Isla
       },
       children ?? [
         renderPart(Leaf, false, { key: "leaf", size: 15, className: "mk-logo-leaf" }),
-        renderPart("span", false, { key: "count", className: "mk-num" }, openLabel(openCount)),
+        renderPart("span", false, { key: "count", className: "mk-num" }, said),
       ],
     );
   },

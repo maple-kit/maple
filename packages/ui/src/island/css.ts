@@ -16,6 +16,7 @@ import { STAGGER_ROWS } from "./stagger.js";
 export function islandCss(): string {
   return [
     shell(),
+    pillDrafts(),
     corners(),
     resizeCss(),
     header(),
@@ -46,6 +47,75 @@ function sheet(): string {
     pointer-events: none;
     transition: opacity var(--mk-dur-composer-open) var(--mk-ease-surface);
   }
+}
+`.trim();
+}
+
+/** The drafts waiting beside the pill: the one warm colour, because it needs you. */
+function pillDrafts(): string {
+  return `
+.mk-pill-drafts {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 2px;
+  margin-right: 6px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--mk-warn) 45%, transparent);
+  border-radius: 999px;
+  background: var(--mk-warn-sub);
+  box-shadow: var(--mk-sh2);
+  color: var(--mk-warn);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.mk-pill-drafts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--mk-dur-fade) var(--mk-ease-surface),
+    transform var(--mk-dur-fade) var(--mk-ease-surface);
+}
+
+.mk-pill-drafts button:hover {
+  background: color-mix(in srgb, var(--mk-warn) 16%, transparent);
+}
+
+.mk-pill-drafts button:active {
+  transform: scale(var(--mk-press));
+}
+
+.mk-pill-drafts button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mk-pill-drafts .mk-pill-drafts-publish {
+  background: var(--mk-warn);
+  color: var(--mk-bg);
+}
+
+.mk-pill-drafts .mk-pill-drafts-publish:hover {
+  background: var(--mk-warn);
+  filter: brightness(1.08);
+}
+
+.mk-pill-drafts-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--mk-warn);
 }
 `.trim();
 }

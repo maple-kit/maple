@@ -8,6 +8,7 @@ import {
   ISLAND_COPY,
   kindPhrase,
   openLabel,
+  pillLabel,
   triggerLabel,
 } from "../src/island/language.js";
 import { STAGGER_ROWS } from "../src/island/stagger.js";
@@ -29,11 +30,27 @@ describe("the count on the pill", () => {
     const open = COMMENTS.filter((comment) => comment.status !== "resolved");
     expect(open).toHaveLength(8);
     expect(openLabel(open.length)).toBe("8 open");
-    expect(triggerLabel(open.length)).toBe("Open Maple: 8 open");
+    expect(triggerLabel(openLabel(open.length))).toBe("Open Maple: 8 open");
   });
 
   it("is not split into open and lost", () => {
     expect(openLabel(8)).not.toContain("·");
+  });
+});
+
+describe("the pill follows the filter", () => {
+  it.each([
+    ["all", 8, "8 open"],
+    ["open", 3, "3 open"],
+    ["needs_reverify", 1, "1 to re-verify"],
+    ["resolved", 1, "1 resolved"],
+    ["resolved", 0, "0 resolved"],
+    ["unpinned", 4, "4 unpinned"],
+    ["drafts", 1, "1 draft"],
+    ["drafts", 2, "2 drafts"],
+    ["drafts", 0, "0 drafts"],
+  ] as const)("%s with %i reads %s", (filter, count, said) => {
+    expect(pillLabel(filter, count)).toBe(said);
   });
 });
 

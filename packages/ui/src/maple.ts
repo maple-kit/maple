@@ -30,6 +30,7 @@ import {
   ImportDrafts,
   Island,
   IslandContent,
+  IslandDrafts,
   IslandHint,
   IslandTrigger,
   Item,
@@ -102,6 +103,7 @@ function inventory(defaultOpen: boolean): ReactElement {
     Island,
     { defaultOpen, key: "island" },
     createElement(IslandHint),
+    createElement(IslandDrafts),
     createElement(IslandTrigger),
     createElement(
       IslandContent,
