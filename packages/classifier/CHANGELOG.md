@@ -1,5 +1,14 @@
 # @maple-kit/classifier
 
+## 0.25.0
+
+### Patch Changes
+
+- Updated dependencies [0ec2224]
+- Updated dependencies [e4d1d46]
+- Updated dependencies [4097424]
+  - @maple-kit/core@0.25.0
+
 ## 0.24.0
 
 ### Patch Changes

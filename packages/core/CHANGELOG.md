@@ -1,5 +1,29 @@
 # @maple-kit/core
 
+## 0.25.0
+
+### Minor Changes
+
+- 0ec2224: Store connectors gain an optional `remove(id)`, so a published comment can be deleted. The memory, file and GitHub stores implement it (GitHub edits the ledger in place, so nobody is notified), the shared contract suite checks it, and `CommentStore.remove` resolves `false` where a connector cannot. The route adds `DELETE /comments/{id}?branch=`, allowed only to the comment's author (or, with no identity connector, the guest), and `GET /me` reports `removal`. The client gains `removeComment`, `commentAsMarkdown`, `canRemove` and the `exportComment` export, and a `solo` prop that defaults on when `NODE_ENV` is `development`. `store` capability reports now include `remove`; `FailedCall` gains `"remove"`.
+
+### Patch Changes
+
+- e4d1d46: Comment on a popover. Tapping the comment modifier twice in a row now starts a
+  comment while focus is in a text field, so a popover with an autofocused search
+  box can be commented on; the first tap still only shows the hint, which now says
+  to tap again. An armed element or region pick also resolves its target at
+  `pointerdown` and keeps the press from the page, so the popover no longer
+  closes under the reviewer and the comment lands on the element they pressed
+  rather than the one beneath it.
+
+  The first tap on a fresh browser now arms passage (`text`) picking rather than
+  element picking; a remembered last kind still wins.
+
+  The pick kinds are now ordered text, element, region, so tapping the modifier
+  again while armed walks them in that order, and the picker bar lists them so.
+
+- 4097424: A quick Cmd+Tab to another app no longer starts a comment, and a quick Cmd+Shift+Tab no longer closes Maple. macOS keeps the Tab from the page, so the switch arrived as a clean tap of the modifier. A tap now waits `TAP_SETTLE_MS` (100 ms) before it acts, and is dropped if the window loses focus or the page is hidden in that time. `@maple-kit/core/client` exports `TAP_SETTLE_MS`.
+
 ## 0.24.0
 
 ### Minor Changes
