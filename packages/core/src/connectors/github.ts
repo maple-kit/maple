@@ -77,6 +77,7 @@ export function githubStore(options: GitHubStoreOptions): StoreConnector {
     append: async (comment) => (await appendMany(api, [comment]))[0]!,
     appendMany: (comments) => appendMany(api, comments),
     setStatus: (id, status, resolution) => setStatus(api, id, status, resolution),
+    remove: (id) => removeComment(api, id),
     head: (branch) => head(api, branch),
     approvals: (branch) => approvalsOn(api, branch),
     approve: (approval) => approve(api, approval),
@@ -344,6 +345,18 @@ async function setStatus(
   const comments = ledger.comments.map((one) => (one.id === id ? updated : one));
   await writeLedger(api, { ...ledger, comments }, false);
   return updated;
+}
+
+/** Deleting edits the ledger in place, like a status change: a removal is not news. */
+async function removeComment(api: Client, id: string): Promise<void> {
+  const located = ID.exec(id);
+  if (!located) throw new Error(`Not a GitHub comment id: ${id}`);
+
+  const ledger = await ledgerHolding(api, Number(located[1]), id, (one) =>
+    one.comments.some((held) => held.id === id),
+  );
+  const comments = ledger.comments.filter((one) => one.id !== id);
+  await writeLedger(api, { ...ledger, comments }, false);
 }
 
 function approvalsOn(api: Client, branch: string): Promise<readonly Approval[]> {

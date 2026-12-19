@@ -18,6 +18,7 @@ describe("capability detection", () => {
       append: true,
       appendMany: true,
       setStatus: true,
+      remove: true,
       head: false,
       watch: false,
       approvals: true,

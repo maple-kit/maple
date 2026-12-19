@@ -29,8 +29,8 @@ second place to declare them, so the two cannot disagree.
 import { capabilitiesOf } from "@maple-kit/core/connectors";
 
 capabilitiesOf("store", myStore(options));
-// { list: true, append: true, appendMany: false, setStatus: false, head: false,
-//   watch: false, approvals: false, approve: false, unapprove: false }
+// { list: true, append: true, appendMany: false, setStatus: false, remove: false,
+//   head: false, watch: false, approvals: false, approve: false, unapprove: false }
 ```
 
 Maple degrades around a missing optional method rather than failing. A store
@@ -76,6 +76,7 @@ same commit, with a row here.**
 | `append`         | `append`          | required; construction throws          |
 | `appendMany`     | `appendMany`      | one `append` per comment, in order     |
 | `setStatus`      | `setStatus`       | resolves `null`                        |
+| `remove`         | `remove`          | resolves `false`                       |
 | `head`           | `head`            | resolves `undefined`                   |
 | `watch`          | `watch`           | resolves `undefined`                   |
 | `approvals`      | `approvals`       | resolves `undefined`                   |
@@ -119,14 +120,14 @@ resolves to `undefined`, and `keepsApprovals` reads the capability report.
 
 Run `maple connectors` to print this from the code.
 
-| Kind            | Required            | Optional                                                          |
-| --------------- | ------------------- | ----------------------------------------------------------------- |
-| `store`         | `list`, `append`    | `setStatus`, `head`, `watch`, `approvals`, `approve`, `unapprove` |
-| `media`         | `putBlob`, `getUrl` | `remove`                                                          |
-| `observability` | `getReplayLink`     | `fetchEvents`                                                     |
-| `identity`      | `resolveUser`       | —                                                                 |
-| `gate`          | `publish`           | `read`                                                            |
-| `classifier`    | —                   | `score`, `classify`, `plan`                                       |
+| Kind            | Required            | Optional                                                                    |
+| --------------- | ------------------- | --------------------------------------------------------------------------- |
+| `store`         | `list`, `append`    | `setStatus`, `remove`, `head`, `watch`, `approvals`, `approve`, `unapprove` |
+| `media`         | `putBlob`, `getUrl` | `remove`                                                                    |
+| `observability` | `getReplayLink`     | `fetchEvents`                                                               |
+| `identity`      | `resolveUser`       | —                                                                           |
+| `gate`          | `publish`           | `read`                                                                      |
+| `classifier`    | —                   | `score`, `classify`, `plan`                                                 |
 
 `classifier` is the one kind that requires nothing: all of its methods are
 optional, so one defining none is inert rather than invalid. `docs/assist.md`
@@ -143,16 +144,16 @@ it is filling it in.
 `✓` implemented · `—` not implemented · `~` implemented with a caveat, explained
 below the table.
 
-| Connector            | list | append | setStatus | head | watch | approvals | approve | unapprove | putBlob | getUrl | getReplayLink | fetchEvents | resolveUser | publish | read | score | classify | plan |
-| -------------------- | ---- | ------ | --------- | ---- | ----- | --------- | ------- | --------- | ------- | ------ | ------------- | ----------- | ----------- | ------- | ---- | ----- | -------- | ---- |
-| `github` (store)     | ✓    | ✓      | ✓         | ✓    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | —       | —    | —     | —        | —    |
-| `github` (gate)      | —    | —      | —         | —    | —     | —         | —       | —         | —       | —      | —             | —           | —           | ✓       | ✓    | —     | —        | —    |
-| `file` (store)       | ✓    | ✓      | ✓         | —    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | —       | —    | —     | —        | —    |
-| `file` (media)       | —    | —      | —         | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
-| `r2` (media)         | —    | —      | —         | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
-| `github` (media)     | —    | —      | —         | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
-| `memory` (reference) | ✓    | ✓      | ✓         | ✓    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | ✓       | ✓    | ✓     | ✓        | ✓    |
-| `keyword` (baseline) | —    | —      | —         | —    | —     | —         | —       | —         | —       | —      | —             | —           | —           | —       | —    | ✓     | ✓        | ✓    |
+| Connector            | list | append | setStatus | remove (store) | head | watch | approvals | approve | unapprove | putBlob | getUrl | getReplayLink | fetchEvents | resolveUser | publish | read | score | classify | plan |
+| -------------------- | ---- | ------ | --------- | -------------- | ---- | ----- | --------- | ------- | --------- | ------- | ------ | ------------- | ----------- | ----------- | ------- | ---- | ----- | -------- | ---- |
+| `github` (store)     | ✓    | ✓      | ✓         | ✓              | ✓    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | —       | —    | —     | —        | —    |
+| `github` (gate)      | —    | —      | —         | —              | —    | —     | —         | —       | —         | —       | —      | —             | —           | —           | ✓       | ✓    | —     | —        | —    |
+| `file` (store)       | ✓    | ✓      | ✓         | ✓              | —    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | —       | —    | —     | —        | —    |
+| `file` (media)       | —    | —      | —         | —              | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
+| `r2` (media)         | —    | —      | —         | —              | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
+| `github` (media)     | —    | —      | —         | —              | —    | —     | —         | —       | —         | ✓       | ✓      | —             | —           | —           | —       | —    | —     | —        | —    |
+| `memory` (reference) | ✓    | ✓      | ✓         | ✓              | ✓    | —     | ✓         | ✓       | ✓         | —       | —      | —             | —           | —           | ✓       | ✓    | ✓     | ✓        | ✓    |
+| `keyword` (baseline) | —    | —      | —         | —              | —    | —     | —         | —       | —         | —       | —      | —             | —           | —           | —       | —    | ✓     | ✓        | ✓    |
 
 `github` (media) keeps screenshots as GitHub user attachments, in the repository
 the pull request is on, so no bucket is needed. It has no `remove`: GitHub has
@@ -283,6 +284,7 @@ the comments in it become unreachable.
 | `setStatus` | Read the ledger, rewrite its fence, `PATCH` it back.     | A read plus one write, and no notification.                          |
 | `approve`   | Read the ledger, `POST`, `DELETE`, as an append.         | Same as `append`: a sign-off is news.                                |
 | `unapprove` | Read the ledger, `PATCH` it back.                        | Same as `setStatus`.                                                 |
+| `remove`    | Read the ledger, drop the comment, `PATCH` it back.      | Same as `setStatus`: deleting is not news, so nobody is notified.    |
 | `head`      | `GET /pulls/{pull}` for its head sha.                    | One call per gate publish. The sha is never cached; a push moves it. |
 
 A comment id is `gh_<pull>_<n>` and an approval id `gha_<pull>_<n>`, where `n`

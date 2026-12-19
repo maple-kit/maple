@@ -17,6 +17,7 @@ import {
   headCommit,
   listApprovals,
   listComments,
+  removeComment,
   setCommentStatus,
   unapproveSurface,
   watchComments,
@@ -52,6 +53,8 @@ export interface CommentStore {
     status: CommentStatus,
     resolution?: CommentResolution,
   ): Promise<Comment | null>;
+  /** False when the connector cannot delete a comment. */
+  remove(id: string): Promise<boolean>;
   /** The head commit, or undefined for a connector that cannot name one. */
   head(branch: string): Promise<string | undefined>;
   /** Undefined where the connector cannot long-poll; an empty page is a quiet window. */
@@ -79,6 +82,7 @@ export function createCommentStore(connector: StoreConnector): CommentStore {
     append: (comment) => appendComment(connector, comment),
     appendMany: (comments) => appendComments(connector, comments),
     setStatus: (id, status, resolution) => setCommentStatus(connector, id, status, resolution),
+    remove: (id) => removeComment(connector, id),
     head: (branch) => headCommit(connector, branch),
     watch: (query, signal) => watchComments(connector, query, signal),
     approvals: (branch) => listApprovals(connector, branch),

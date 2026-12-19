@@ -13,6 +13,7 @@ import { allowFlagUse } from "../flags/collector.js";
 import { isAdvisoryId } from "../gate/decide.js";
 import { publishGate } from "../gate/publish.js";
 import { fnv1a32 } from "../lib/fnv1a.js";
+import { mayRemove } from "../ownership.js";
 import { handleApprovals } from "./approvals.js";
 import { createAssist } from "./assist.js";
 import { endLink, finishLink, githubState, linkFailure, startLink } from "./auth.js";
@@ -312,6 +313,9 @@ async function dispatch(
   const store = await storeFor(options, request);
   if (!store) return json({ error: "This reviewer has no store to write to" }, 401);
 
+  if (one && request.method === "DELETE") {
+    return removeOne({ options, store, request, id: decodeURIComponent(one[1]!) });
+  }
   if (one) return setStatus(options, store, request, one[1]!);
   return request.method === "GET"
     ? listComments(store, url)
@@ -496,7 +500,7 @@ async function link(options: RouteOptions, request: Request): Promise<Response> 
 
 /** Checked before the store is resolved: a wrong method is not a credential problem. */
 function methodAllowed(route: string, one: boolean, method: string): boolean {
-  if (one) return method === "PATCH";
+  if (one) return method === "PATCH" || method === "DELETE";
   if (route === "/me") return method === "GET";
   return method === "GET" || method === "POST";
 }
@@ -614,6 +618,60 @@ async function setStatus(
   return json(updated, 200);
 }
 
+/** What a delete needs, gathered by the dispatcher. */
+interface RemoveInput {
+  readonly options: RouteOptions;
+  readonly store: CommentStore;
+  readonly request: Request;
+  readonly id: string;
+}
+
+/**
+ * Only the author may delete: a reviewer who can delete another's comment can
+ * rewrite what a gate reads. Where no identity connector is mounted, every
+ * author is the guest and the one owner of a local store is that guest.
+ */
+async function removeOne(input: RemoveInput): Promise<Response> {
+  const { options, store, request, id } = input;
+  if (!store.capabilities.remove) {
+    return json({ error: "This store cannot delete a comment" }, 501);
+  }
+
+  const branch = new URL(request.url).searchParams.get("branch");
+  if (!branch) return json({ error: "A branch is required" }, 400);
+
+  const user = (await options.identity?.resolveUser(identityRequest(request))) ?? null;
+  if (user === null && options.identity !== undefined) {
+    return json({ error: "Sign in before you can delete a comment" }, 401);
+  }
+
+  const found = await findComment(store, branch, id);
+  if (!found) return json({ error: "No comment with that id" }, 404);
+  if (!mayRemove(user, found, options.identity === undefined)) {
+    return json({ error: "Only its author can delete a comment" }, 403);
+  }
+
+  await store.remove(id);
+  await reportGate(options, store, request, branch);
+  return json({ branch }, 200);
+}
+
+/** Pages through the branch for one comment, since a store lists and does not get. */
+async function findComment(
+  store: CommentStore,
+  branch: string,
+  id: string,
+): Promise<Comment | undefined> {
+  let cursor: string | undefined;
+  do {
+    const page = await store.list({ branch, ...(cursor === undefined ? {} : { cursor }) });
+    const found = page.comments.find((one) => one.id === id);
+    if (found) return found;
+    cursor = page.cursor;
+  } while (cursor !== undefined);
+  return undefined;
+}
+
 /**
  * Awaited, not left floating: a serverless runtime may stop the process as the
  * response is written, and `publishGate` never throws.
@@ -666,12 +724,17 @@ async function whoAmI(mount: Mount, request: Request): Promise<Response> {
   const auth = options.githubAuth;
   const github = auth ? await githubState(auth, Object.fromEntries(request.headers)) : undefined;
   const media = (await mediaFor(options, request)) !== null;
+  const store = options.store === undefined ? undefined : await storeFor(options, request);
 
   return json(
     {
       user: user ?? null,
       media,
       approval: { required: options.requireApproval === true },
+      removal: {
+        enabled: store?.capabilities.remove === true,
+        guests: options.identity === undefined,
+      },
       ...(github === undefined ? {} : { github }),
       ...(assist === undefined ? {} : { assist: { pillars: assist.pillars } }),
     },
