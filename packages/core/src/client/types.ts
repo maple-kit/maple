@@ -66,10 +66,10 @@ export const DETAILS = ["default", "developer"] as const;
 export type Detail = (typeof DETAILS)[number];
 
 /**
- * The three picks, in the order the island shows them and a tap of the modifier cycles them.
- * One list, so the keyboard and the buttons never disagree about "next".
+ * The three picks, in the order the island shows them and a tap of the modifier cycles them,
+ * passage first because it is what a tap arms by default. One list, so the keyboard and the buttons never disagree about "next".
  */
-export const PICK_ORDER = ["element", "text", "region"] as const satisfies readonly PickKind[];
+export const PICK_ORDER = ["text", "element", "region"] as const satisfies readonly PickKind[];
 
 /** When the marks on the page are drawn: always, or only while Maple is open. */
 export const PINS_VISIBILITIES = ["always", "open"] as const;

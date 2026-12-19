@@ -4,6 +4,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
 import { Maple } from "../src/maple.js";
+import { rememberPick } from "./fixtures.js";
 import { offlineFetch } from "./offline.js";
 
 import type { ReactElement } from "react";
@@ -75,6 +76,7 @@ describe("the default composition", () => {
   });
 
   it("wires the picker: arming from the island puts the shield up", async () => {
+    rememberPick("element");
     await render(tree({ defaultOpen: true }));
     await vi.waitFor(() => expect(root().querySelector(".mk-card")).not.toBeNull());
 

@@ -243,7 +243,7 @@ export function kindPhrase(kind: PickKind, human: string | undefined): string {
   return kind === "region" ? `an area of ${human}` : human;
 }
 
-/** Said above the pill when a tap met a text field: where to click, then what to press. */
+/** Said above the pill when a tap met a text field: tap again to mean it, or click away first. */
 export function tapHint(): string {
-  return `Typing \u2014 click the page, then ${commentTapLabel().toLowerCase()}`;
+  return `Typing \u2014 ${commentTapLabel().toLowerCase()} again to comment here`;
 }

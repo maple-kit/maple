@@ -6,7 +6,7 @@
  * character), and a lone modifier does not. A tap has to check what else
  * happened while it was down: `Cmd`+`C` is copy, and a bare `m` has to check
  * where it landed, because a reviewer typing into the host's search box is
- * typing, not commenting.
+ * typing, not commenting, unless they tap twice in a row to say they mean it.
  */
 
 import { OVERLAY_MARKER } from "../anchor/text-position.js";
@@ -17,6 +17,8 @@ export const MOCK_SHORTCUT = "m";
 /** Longest a modifier may stay down and still count as a tap. */
 export const TAP_MS = 500;
 
+/** Longest between two taps that a text field swallowed for the second to count. */
+export const DOUBLE_TAP_MS = 800;
 /**
  * How long a finished tap waits before it acts, and is dropped if the window
  * blurs or hides first. macOS keeps the Tab of Cmd+Tab from the page, so a
@@ -64,13 +66,14 @@ export interface TapInput {
 }
 
 /**
- * `downAt` is when the modifier went down, or null; `spoiled` means something
- * else happened; `typing` means focus was in a text field when it went down.
+ * `downAt`: when the modifier went down. `spoiled`: something else happened.
+ * `typing`: focus was in a text field. `ignoredAt`: when a swallowed tap ended.
  */
 interface PlainState {
   readonly downAt: number | null;
   readonly spoiled: boolean;
   readonly typing: boolean;
+  readonly ignoredAt: number | null;
 }
 
 /**
@@ -89,13 +92,14 @@ export interface TapState extends PlainState {
   readonly chord: ChordState;
 }
 
-const PLAIN_IDLE: PlainState = { downAt: null, spoiled: false, typing: false };
+const PLAIN_IDLE: PlainState = { downAt: null, spoiled: false, typing: false, ignoredAt: null };
 const CHORD_IDLE: ChordState = { start: null, mod: false, shift: false, spoiled: false };
 
 export const TAP_IDLE: TapState = {
   downAt: null,
   spoiled: false,
   typing: false,
+  ignoredAt: null,
   chord: CHORD_IDLE,
 };
 
@@ -130,8 +134,10 @@ function othersHeld(input: TapInput, modifier: TapModifier): boolean {
   return Boolean(input.shiftKey) || strayHeld(input, modifier);
 }
 
+/** Anything between two taps makes them two separate taps. */
 function spoil(state: PlainState): PlainStep {
-  return { state: state.downAt === null ? state : { ...state, spoiled: true }, fire: false };
+  const next = state.downAt === null ? state : { ...state, spoiled: true };
+  return { state: { ...next, ignoredAt: null }, fire: false };
 }
 
 /** Cmd+scroll zooms; a bare wheel, momentum included, is not a chord. */
@@ -147,7 +153,15 @@ function onKeydown(state: PlainState, input: TapInput, modifier: TapModifier): P
   if (input.key !== modifier) return spoil(state);
   if (state.downAt !== null && input.repeat) return { state, fire: false };
   const spoiled = othersHeld(input, modifier);
-  return { state: { downAt: input.at, spoiled, typing: input.editable === true }, fire: false };
+  const typing = input.editable === true;
+  return { state: { downAt: input.at, spoiled, typing, ignoredAt: state.ignoredAt }, fire: false };
+}
+
+/** A second tap soon after a swallowed one is meant, so it fires. */
+function swallowed(state: PlainState, at: number): PlainStep {
+  const again = state.ignoredAt !== null && at - state.ignoredAt < DOUBLE_TAP_MS;
+  if (again) return { state: PLAIN_IDLE, fire: true };
+  return { state: { ...PLAIN_IDLE, ignoredAt: at }, fire: false, ignored: "editable" };
 }
 
 function onKeyup(state: PlainState, input: TapInput, modifier: TapModifier): PlainStep {
@@ -155,10 +169,8 @@ function onKeyup(state: PlainState, input: TapInput, modifier: TapModifier): Pla
   const { downAt, spoiled, typing } = state;
   const quick = downAt !== null && input.at - downAt < TAP_MS;
   const clean = quick && !spoiled && !othersHeld(input, modifier);
-  if (clean && (typing || input.editable)) {
-    return { state: PLAIN_IDLE, fire: false, ignored: "editable" };
-  }
-  return { state: PLAIN_IDLE, fire: clean };
+  if (clean && (typing || input.editable)) return swallowed(state, input.at);
+  return { state: clean ? PLAIN_IDLE : { ...PLAIN_IDLE, ignoredAt: null }, fire: clean };
 }
 
 function plainStep(state: PlainState, input: TapInput, modifier: TapModifier): PlainStep {

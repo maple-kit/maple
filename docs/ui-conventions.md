@@ -101,6 +101,26 @@ beside it to stand, so the island gives way instead. Nothing in the overlay
 solves this with a `z-index`: an inventory half-covered by the thing it just
 opened reads as a stack of two cards whichever one is on top.
 
+## Commenting on a popover
+
+A comment starts from a tap of the platform modifier (⌘ on a Mac, Alt
+elsewhere). While focus is in a text field the first tap is swallowed, because
+the reviewer may be typing, and the island says so. A second tap within
+`DOUBLE_TAP_MS` of it starts the comment anyway, so a popover that focuses its
+search box as it opens can still be commented on without clicking out first.
+Any key or press between the two taps makes them two first taps.
+
+A tap with nothing remembered arms a passage (`text`); after that it arms the
+kind used last, and tapping again while armed walks text, element, region.
+
+An armed element or region pick resolves its target at `pointerdown`, on the
+window in the capture phase, and keeps the press from the page: `pointerdown`,
+`mousedown`, `pointerup`, `mouseup` and `click` are stopped and the default
+action is cancelled. A host's outside-click and focus-out handlers (a Radix
+popover or dialog, for one) never run, so the popover stays open and the pick is
+the element that was under the pointer, not what was under the popover.
+Passage picking is left alone, since it needs the browser's own selection.
+
 ## The bundle budget
 
 The adopted stylesheet, the root with marks, the island and the icons, the

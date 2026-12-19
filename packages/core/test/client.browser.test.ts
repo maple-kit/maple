@@ -181,7 +181,7 @@ describe("the modifier tap over a real page", () => {
     const maple = client();
     getSelection()?.removeAllRanges();
     tap();
-    expect(maple.getState().pick).toEqual({ armed: true, kind: "element" });
+    expect(maple.getState().pick).toEqual({ armed: true, kind: "text" });
   });
 
   it("moves on to the next kind when pressed again while armed", () => {
@@ -189,13 +189,13 @@ describe("the modifier tap over a real page", () => {
     const press = () => tap();
 
     press();
-    expect(maple.getState().pick).toEqual({ armed: true, kind: "element" });
+    expect(maple.getState().pick).toEqual({ armed: true, kind: "text" });
     press();
-    expect(maple.getState().pick.kind).toBe("text");
+    expect(maple.getState().pick.kind).toBe("element");
     press();
     expect(maple.getState().pick.kind).toBe("region");
     press();
-    expect(maple.getState().pick.kind).toBe("element");
+    expect(maple.getState().pick.kind).toBe("text");
   });
 
   it("starts from the kind armed last, on this controller or the one before", () => {

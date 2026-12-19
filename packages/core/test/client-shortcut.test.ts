@@ -314,6 +314,23 @@ describe("why a quick tap was ignored", () => {
   });
 });
 
+describe("tapping twice in a text field", () => {
+  const typed = { editable: true };
+  const tapped = (at: number): TapInput[] => [down(at, typed), up(at + 80, typed)];
+  const typedKey: TapInput = { type: "keydown", key: "a", at: 100 };
+  const pressed: TapInput = { type: "pointerdown", at: 100 };
+
+  it.each([
+    ["a second tap soon after fires", [...tapped(0), ...tapped(280)], 1],
+    ["a second tap too late is a first tap again", [...tapped(0), ...tapped(980)], 0],
+    ["a key between them separates them", [...tapped(0), typedKey, ...tapped(200)], 0],
+    ["a click between them separates them", [...tapped(0), pressed, ...tapped(200)], 0],
+    ["a third tap is a fresh first", [...tapped(0), ...tapped(280), ...tapped(560)], 1],
+  ] as const)("%s", (_name, script, fired) => {
+    expect(run("Meta", script)).toBe(fired);
+  });
+});
+
 describe("which modifier a platform taps", () => {
   it.each([
     ["MacIntel", undefined, "Meta"],

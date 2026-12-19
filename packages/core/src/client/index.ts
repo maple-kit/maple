@@ -61,6 +61,7 @@ export type { RemovalConfig } from "./removal.js";
 export {
   commentModifier,
   commentTapLabel,
+  DOUBLE_TAP_MS,
   isEditable,
   MOCK_SHORTCUT,
   opensMock,

@@ -209,6 +209,14 @@ describe("arming a pick", () => {
     expect(maple.getState().pick).toEqual({ armed: false });
   });
 
+  it("armNext arms text when nothing was armed before", () => {
+    const maple = client();
+
+    maple.armNext();
+
+    expect(maple.getState().pick).toEqual({ armed: true, kind: "text" });
+  });
+
   it("armNext arms the kind armed last, then walks the order and wraps", () => {
     const maple = client();
     maple.arm("region");
@@ -219,7 +227,20 @@ describe("arming a pick", () => {
       return maple.getState().pick.kind;
     });
 
-    expect(seen).toEqual(["region", "element", "text"]);
+    expect(seen).toEqual(["region", "text", "element"]);
+  });
+
+  it.each([
+    ["text", "element"],
+    ["element", "region"],
+    ["region", "text"],
+  ] as const)("armNext from %s while armed arms %s", (from, next) => {
+    const maple = client();
+    maple.arm(from);
+
+    maple.armNext();
+
+    expect(maple.getState().pick).toEqual({ armed: true, kind: next });
   });
 
   it("disarms when a composer opens, so nothing stays armed behind it", () => {
@@ -232,10 +253,10 @@ describe("arming a pick", () => {
 
   it("remembers the kind armed last across a second controller", () => {
     const storage = memoryStorage();
-    client({ storage, origin: "https://preview.example" }).arm("text");
+    client({ storage, origin: "https://preview.example" }).arm("region");
 
     const stored = JSON.parse(storage.getItem("maple:prefs:https://preview.example") ?? "{}");
-    expect(stored).toMatchObject({ lastPick: "text" });
+    expect(stored).toMatchObject({ lastPick: "region" });
   });
 
   it("keeps the other preferences when it remembers the kind", () => {
