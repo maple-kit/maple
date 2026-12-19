@@ -471,9 +471,73 @@ function edgeCss(): string {
 `;
 }
 
+/**
+ * The leaf's menu. Fixed to the viewport at the pointer, above the marks, and
+ * clickable although the layer it is drawn in is not.
+ */
+function menuCss(): string {
+  return `
+.mk-menu {
+  position: fixed;
+  z-index: 5;
+  display: grid;
+  min-width: 168px;
+  padding: 4px;
+  border: 1px solid var(--mk-line-firm);
+  border-radius: var(--mk-r);
+  background: var(--mk-bg);
+  box-shadow: var(--mk-sh3);
+  color: var(--mk-fg);
+  font-family: var(--mk-font);
+  font-size: 12px;
+  pointer-events: auto;
+  animation: mk-pop-in var(--mk-dur-tooltip) var(--mk-ease-surface);
+}
+
+.mk-menu-item {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--mk-r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--mk-dur-swap) var(--mk-ease-swap);
+}
+
+.mk-menu-item:hover,
+.mk-menu-item:focus-visible {
+  background: var(--mk-sunk);
+  outline: none;
+}
+
+.mk-menu-danger {
+  color: var(--mk-danger);
+}
+
+.mk-menu-danger:hover,
+.mk-menu-danger:focus-visible {
+  background: var(--mk-danger-sub);
+}
+`;
+}
+
 /** Everything the marks add to the overlay's one stylesheet. */
 export function marksCss(): string {
-  return [paintCss(), leafCss(), markCss(), ringCss(), avatarCss(), edgeCss(), cullCss()]
+  return [
+    paintCss(),
+    leafCss(),
+    markCss(),
+    ringCss(),
+    avatarCss(),
+    edgeCss(),
+    cullCss(),
+    menuCss(),
+  ]
     .map((block) => block.trim())
     .join("\n\n");
 }

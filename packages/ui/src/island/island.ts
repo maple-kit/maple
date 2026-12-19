@@ -175,7 +175,7 @@ interface EscapeOrder {
 /** An open emoji menu is newer than the composer under it, and takes the key. */
 function menuOpen(event: KeyboardEvent): boolean {
   const root = event.composedPath().find((node) => node instanceof ShadowRoot);
-  return root?.querySelector(".mk-emoji-menu") != null;
+  return root?.querySelector(".mk-emoji-menu, .mk-menu") != null;
 }
 
 /**

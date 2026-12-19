@@ -10,8 +10,15 @@
  */
 
 import { useMaple, useMapleClient } from "@maple-kit/react";
-import { createElement, forwardRef } from "react";
+import { createElement, forwardRef, useState } from "react";
 
+import {
+  COMMENT_ACTIONS_COPY,
+  copyLabel,
+  DeleteConfirm,
+  useCopyComment,
+  useRemovable,
+} from "../comment-actions.js";
 import { cx } from "../cx.js";
 import { useSignedOut } from "../island/saved.js";
 import { StatusButton } from "../island/status-button.js";
@@ -62,7 +69,7 @@ export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleAction
         { ref, className },
         props.children,
         createElement("span", { className: "mk-composer-fill" }),
-        ...reading(composer.viewing, client),
+        createElement(Reading, { id: composer.viewing }),
       );
     }
 
@@ -130,30 +137,65 @@ export function usePublish(): () => void {
 }
 
 /**
- * A comment already written: close it, or change where it is in its life.
- * Nothing here edits the body — one body per comment, decided in docs/replies.
+ * A comment already written: copy it, delete it where that is allowed, close
+ * it, or change where it is in its life. Nothing here edits the body — one
+ * body per comment, decided in docs/replies.
  */
-function reading(id: string, client: ReturnType<typeof useMapleClient>): readonly ReactNode[] {
-  const status = client.getState().comments.find((one) => one.id === id)?.status;
-  const done = status === "resolved";
+function Reading(props: { readonly id: string }): ReactNode {
+  const client = useMapleClient();
+  const { comment, removable } = useRemovable(props.id);
+  const { result, copy } = useCopyComment(props.id);
+  const [confirming, setConfirming] = useState(false);
+  const done = comment?.status === "resolved";
 
   return [
     createElement(
       "button",
       {
+        key: "copy",
+        type: "button",
+        className: "mk-btn mk-btn-quiet mk-press",
+        onClick: () => void copy(),
+      },
+      copyLabel(result),
+    ),
+    removable
+      ? createElement(
+          "button",
+          {
+            key: "delete",
+            type: "button",
+            className: "mk-btn mk-btn-quiet mk-press",
+            onClick: () => setConfirming(true),
+          },
+          COMMENT_ACTIONS_COPY.delete,
+        )
+      : null,
+    confirming
+      ? createElement(DeleteConfirm, {
+          key: "confirm",
+          id: props.id,
+          onClose: () => setConfirming(false),
+        })
+      : null,
+    createElement(
+      "button",
+      {
+        key: "close",
         type: "button",
         className: "mk-btn mk-btn-quiet mk-press",
         onClick: () => client.closeComposer(),
       },
       VIEW_LABELS.close,
     ),
-    status === "orphaned" ? null : moveOn(id, done),
+    comment?.status === "orphaned" ? null : moveOn(props.id, done),
   ];
 }
 
 /** The one status change a reviewer makes by hand. Resolving is the primary one. */
 function moveOn(id: string, done: boolean): ReactNode {
   return createElement(StatusButton, {
+    key: "status",
     id,
     done,
     className: done ? undefined : "mk-btn-primary",

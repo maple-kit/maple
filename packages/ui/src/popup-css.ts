@@ -25,6 +25,13 @@ export function popupCss(): string {
   animation: mk-pop-in var(--mk-dur-tooltip) var(--mk-ease-surface);
 }
 
+.mk-popup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+
 .mk-popup:focus {
   outline: none;
 }
