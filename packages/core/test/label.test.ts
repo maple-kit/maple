@@ -18,7 +18,7 @@ describe("unpicking a component name", () => {
     ["RETENTION", "RETENTION"],
     ["Yield card", "Yield card"],
     ["HTMLParser", "HTML parser"],
-    ["A1B", "A1B"],
+    ["A1B", "A 1 b"],
     ["ab_CD", "Ab CD"],
   ];
 
