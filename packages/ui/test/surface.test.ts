@@ -132,8 +132,8 @@ describe("the icons", () => {
     ({ path }) => path.includes(join("src", "icons")) && !/(index|icon|crossfade)\.ts$/.test(path),
   );
 
-  it("ships nineteen of them", () => {
-    expect(icons).toHaveLength(19);
+  it("ships twenty-one of them", () => {
+    expect(icons).toHaveLength(21);
   });
 
   it("gives each one its own module, so importing one drags in one", () => {

@@ -33,6 +33,8 @@ export interface MemoryStoreOptions {
    * approval from and found nowhere to look. Defaults to false.
    */
   readonly withoutApprovals?: boolean;
+  /** Omit `remove`, to exercise the store that cannot delete a comment. */
+  readonly withoutRemove?: boolean;
   /** Omit `appendMany`, so the one-at-a-time fallback is exercised too. */
   readonly withoutBatch?: boolean;
 }
@@ -97,6 +99,11 @@ export function memoryStore(options: MemoryStoreOptions = {}): StoreConnector {
     return Promise.resolve(updated);
   }
 
+  function remove(id: string): Promise<void> {
+    if (!comments.delete(id)) return Promise.reject(new Error(`No comment with id ${id}`));
+    return Promise.resolve();
+  }
+
   function appendMany(incoming: readonly NewComment[]): Promise<readonly Comment[]> {
     return Promise.all(incoming.map(append));
   }
@@ -130,6 +137,7 @@ export function memoryStore(options: MemoryStoreOptions = {}): StoreConnector {
     append,
     ...(options.withoutBatch === true ? {} : { appendMany }),
     ...(options.appendOnly === true ? {} : { setStatus }),
+    ...(options.withoutRemove === true ? {} : { remove }),
     ...(options.heads === undefined ? {} : { head }),
     ...(options.withoutApprovals === true ? {} : { approvals, approve, unapprove }),
   };

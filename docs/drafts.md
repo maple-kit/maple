@@ -69,6 +69,25 @@ shared layout would otherwise let a draft from `/menu` land on `/roasts/huila`.
 The Drafts list tags the others "On another page" and links to their path. Sent
 comments are not filtered by route yet.
 
+## Solo mode has no drafts
+
+A comment is a draft so that a review is one publish and one notification. A
+page in solo mode (`docs/solo.md`, or `solo` on `<Maple>`, which defaults on
+under `NODE_ENV=development`) has nobody to notify and nowhere but this machine
+to write to, so the step has nothing to do. There the island draws none of the
+above, and the composer's one button is **Save**.
+
+## Drafts on the pill
+
+A draft is on this browser and nowhere else, so closing the island on one says
+nothing to anyone. While the island is shut and a kept draft exists, a segment
+beside the pill reads "2 drafts unpublished", with **Publish** on it where the
+reviewer can publish, and a way into the Drafts list where not. It is not part
+of the pill's number, which counts comments other people can read. The pill's
+own words follow the filter: `Active` and `Open` read "N open", `Resolved`
+"N resolved", `Re-verify` "N to re-verify", `Unpinned` "N unpinned" and `Drafts`
+"N drafts", with the singular for one.
+
 ## Copy as markdown
 
 `exportDrafts` writes the same markdown a published set produces: the table, and

@@ -50,6 +50,11 @@ export interface MapleFakeOptions {
   readonly requireApproval?: boolean;
   /** The commit an approval is recorded against. */
   readonly head?: string;
+  /**
+   * Whether the store deletes a comment. False — the default — leaves `/me`
+   * silent and answers 501, which is a store with no `remove`.
+   */
+  readonly removal?: boolean;
 }
 
 /** Builds the fake. */
@@ -96,9 +101,25 @@ export function createMapleFake(options: MapleFakeOptions = {}): MapleFake {
         stored[found] = { ...stored[found]!, status: change.status };
         return HttpResponse.json(stored[found]);
       }),
+      http.delete(`${MAPLE_BASE}/comments/:id`, ({ params }) => {
+        if (options.removal !== true) {
+          return HttpResponse.json({ error: "This store cannot delete" }, { status: 501 });
+        }
+        const found = stored.findIndex((comment) => comment.id === params["id"]);
+        if (found < 0) return HttpResponse.json({ error: "Not found" }, { status: 404 });
+        if (stored[found]!.author.id !== user?.id) {
+          return HttpResponse.json({ error: "Only its author" }, { status: 403 });
+        }
+
+        stored.splice(found, 1);
+        return HttpResponse.json({ branch: "feat/x" });
+      }),
       http.get(`${MAPLE_BASE}/me`, () =>
         HttpResponse.json({
           user,
+          ...(options.removal === true
+            ? { removal: { enabled: true, guests: user === null } }
+            : {}),
           media: options.media !== false,
           approval: { required: options.requireApproval === true },
           ...(options.pillars === undefined ? {} : { assist: { pillars: options.pillars } }),

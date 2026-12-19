@@ -138,6 +138,16 @@ export function fileStore(options: FileStoreOptions = {}): StoreConnector {
     });
   }
 
+  function remove(id: string): Promise<void> {
+    return change((ledger) => {
+      if (!ledger.comments.some((comment) => comment.id === id)) {
+        throw new Error(`No comment with id ${id}`);
+      }
+      const comments = ledger.comments.filter((comment) => comment.id !== id);
+      return { ledger: { ...ledger, comments }, result: undefined };
+    });
+  }
+
   async function approvals(branch: string): Promise<readonly Approval[]> {
     return (await read()).approvals
       .filter((approval) => approval.branch === branch)
@@ -167,6 +177,7 @@ export function fileStore(options: FileStoreOptions = {}): StoreConnector {
     append,
     appendMany,
     setStatus,
+    remove,
     approvals,
     approve,
     unapprove,

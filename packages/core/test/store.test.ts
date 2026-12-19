@@ -62,6 +62,21 @@ describe("createCommentStore", () => {
     });
   });
 
+  it("deletes a comment when the connector supports it", async () => {
+    const store = createCommentStore(memoryStore());
+    const stored = await store.append(sampleComment({ branch: "main" }));
+
+    await expect(store.remove(stored.id)).resolves.toBe(true);
+    await expect(store.list({ branch: "main" })).resolves.toEqual({ comments: [] });
+  });
+
+  it("reports false from remove when the connector cannot delete", async () => {
+    const store = createCommentStore(memoryStore({ withoutRemove: true }));
+
+    expect(store.capabilities.remove).toBe(false);
+    await expect(store.remove("mem_1")).resolves.toBe(false);
+  });
+
   it("retries a transient failure and succeeds", async () => {
     const connector = flakyStore(2, new Error("socket hang up"));
     const store = createCommentStore(connector);

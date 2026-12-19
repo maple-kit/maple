@@ -6,13 +6,21 @@
  * unsent, on the list and on the page with everything else waiting.
  * **Publish** (or ⌘/Ctrl+Enter in the field) is the deliberate act that puts
  * it in the store. Both are disabled on a blank body. Signed out, there is no
- * Publish: saving is primary and a link says why.
+ * Publish: saving is primary and a link says why. Solo has only **Save**.
  */
 
 import { useMaple, useMapleClient } from "@maple-kit/react";
-import { createElement, forwardRef } from "react";
+import { createElement, forwardRef, useState } from "react";
 
+import {
+  COMMENT_ACTIONS_COPY,
+  copyLabel,
+  DeleteConfirm,
+  useCopyComment,
+  useRemovable,
+} from "../comment-actions.js";
 import { cx } from "../cx.js";
+import { CheckIcon, CopyIcon, TrashIcon } from "../icons/index.js";
 import { useSignedOut } from "../island/saved.js";
 import { StatusButton } from "../island/status-button.js";
 import { Slot } from "../slot.js";
@@ -33,6 +41,9 @@ export const SAVE_DRAFT_LABEL = "Save as draft";
 /** The verb, because publishing is the act and the comment already exists. */
 export const PUBLISH_LABEL = "Publish";
 
+/** Solo mode keeps a comment where it was written, so the act is only saving. */
+export const SOLO_SAVE_LABEL = "Save";
+
 /** Said beside Save as draft while publishing needs a sign-in. */
 export const SIGN_IN_HINT = { link: "Sign in", rest: " to publish directly" } as const;
 
@@ -46,13 +57,14 @@ export const VIEW_LABELS = {
 /** The two controls, and room beside them for a later one. */
 export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleActionsProps>(
   function MapleActions(props, ref) {
-    const { composer, publishing } = useMaple();
+    const { composer, local, publishing } = useMaple();
     const client = useMapleClient();
     const Element = (props.asChild ? Slot : "footer") as "footer";
 
     const publish = usePublish();
-    const signedOut = useSignedOut();
-    const publishLabel = publishing ? spun(PUBLISH_LABEL) : PUBLISH_LABEL;
+    const signedOut = useSignedOut() && !local;
+    const idleLabel = local ? SOLO_SAVE_LABEL : PUBLISH_LABEL;
+    const publishLabel = publishing ? spun(idleLabel) : idleLabel;
 
     const className = props.className ? `mk-composer-foot ${props.className}` : "mk-composer-foot";
 
@@ -61,8 +73,9 @@ export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleAction
         Element,
         { ref, className },
         props.children,
+        createElement(ReadingTools, { id: composer.viewing }),
         createElement("span", { className: "mk-composer-fill" }),
-        ...reading(composer.viewing, client),
+        createElement(Reading, { id: composer.viewing }),
       );
     }
 
@@ -75,16 +88,18 @@ export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleAction
       props.children,
       createElement("span", { className: "mk-composer-fill" }),
       signedOut ? signInHint(client) : null,
-      createElement(
-        "button",
-        {
-          type: "button",
-          className: cx("mk-btn mk-press", signedOut ? "mk-btn-primary" : "mk-btn-quiet"),
-          disabled: composer.body.trim() === "",
-          onClick: () => client.keepDraft(),
-        },
-        SAVE_DRAFT_LABEL,
-      ),
+      local
+        ? null
+        : createElement(
+            "button",
+            {
+              type: "button",
+              className: cx("mk-btn mk-press", signedOut ? "mk-btn-primary" : "mk-btn-quiet"),
+              disabled: composer.body.trim() === "",
+              onClick: () => client.keepDraft(),
+            },
+            SAVE_DRAFT_LABEL,
+          ),
       signedOut
         ? null
         : createElement(
@@ -129,31 +144,74 @@ export function usePublish(): () => void {
   };
 }
 
-/**
- * A comment already written: close it, or change where it is in its life.
- * Nothing here edits the body — one body per comment, decided in docs/replies.
- */
-function reading(id: string, client: ReturnType<typeof useMapleClient>): readonly ReactNode[] {
-  const status = client.getState().comments.find((one) => one.id === id)?.status;
-  const done = status === "resolved";
+/** Copy and delete, on the left of the footer, where the comment's own tools belong. */
+function ReadingTools(props: { readonly id: string }): ReactNode {
+  const { removable } = useRemovable(props.id);
+  const { result, copy } = useCopyComment(props.id);
+  const [confirming, setConfirming] = useState(false);
 
   return [
     createElement(
       "button",
       {
+        key: "copy",
+        type: "button",
+        className: "mk-icon-btn mk-press",
+        "aria-label": copyLabel(result),
+        title: copyLabel(result),
+        onClick: () => void copy(),
+      },
+      createElement(result === "copied" ? CheckIcon : CopyIcon, { size: 14 }),
+    ),
+    removable
+      ? createElement(
+          "button",
+          {
+            key: "delete",
+            type: "button",
+            className: "mk-icon-btn mk-icon-btn-danger mk-press",
+            "aria-label": COMMENT_ACTIONS_COPY.delete,
+            title: COMMENT_ACTIONS_COPY.delete,
+            onClick: () => setConfirming(true),
+          },
+          createElement(TrashIcon, { size: 14 }),
+        )
+      : null,
+    confirming
+      ? createElement(DeleteConfirm, {
+          key: "confirm",
+          id: props.id,
+          onClose: () => setConfirming(false),
+        })
+      : null,
+  ];
+}
+
+/** A comment already written: close it, or move it on. One per comment, see docs/replies. */
+function Reading(props: { readonly id: string }): ReactNode {
+  const client = useMapleClient();
+  const { comment } = useRemovable(props.id);
+  const done = comment?.status === "resolved";
+
+  return [
+    createElement(
+      "button",
+      {
+        key: "close",
         type: "button",
         className: "mk-btn mk-btn-quiet mk-press",
         onClick: () => client.closeComposer(),
       },
       VIEW_LABELS.close,
     ),
-    status === "orphaned" ? null : moveOn(id, done),
+    comment?.status === "orphaned" ? null : moveOn(props.id, done),
   ];
 }
 
 /** The one status change a reviewer makes by hand. Resolving is the primary one. */
 function moveOn(id: string, done: boolean): ReactNode {
   return createElement(StatusButton, {
+    key: "status",
     id,
     done,
     className: done ? undefined : "mk-btn-primary",

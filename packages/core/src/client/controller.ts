@@ -10,6 +10,7 @@
 
 import { kindOf } from "../anchor/kind.js";
 import { labelFor } from "../anchor/label.js";
+import { exportComment } from "../export/comment.js";
 import { exportDrafts } from "../export/drafts.js";
 import { selectedText } from "../overlay/pick.js";
 import { pageIsTagged } from "../overlay/tagged.js";
@@ -48,6 +49,7 @@ import type {
   NavigationView,
 } from "./navigation.js";
 import type { MapleConfig, MapleProps } from "./preferences.js";
+import type { Pairing } from "./solo.js";
 import type { ThemeView, ThemeWatch } from "./theme.js";
 import type {
   DraftImportOutcome,
@@ -252,6 +254,11 @@ export interface MapleClient {
 
   setStatus(id: string, status: CommentStatus, resolution?: ResolutionClaim): Promise<Comment>;
 
+  /** Deletes a comment. Rejects where the route refuses: only its author may. */
+  removeComment(id: string): Promise<void>;
+  /** One comment as markdown, the shape the pull-request export uses. */
+  commentAsMarkdown(id: string): string | undefined;
+
   /**
    * Records that this reviewer looked and found nothing to say. The route
    * names the commit: a page choosing one could approve what it never showed.
@@ -383,6 +390,8 @@ export function createMapleClient(options: MapleClientOptions): MapleClient {
     discardDraft: (id) => discardDraft(runtime, id),
 
     setStatus: (id, status, resolution) => setStatus(runtime, id, status, resolution),
+    removeComment: (id) => removeComment(runtime, id),
+    commentAsMarkdown: (id) => commentMarkdown(runtime, id),
 
     approve: (note) => approve(runtime, note),
     unapprove: () => unapprove(runtime),
@@ -407,7 +416,7 @@ function runtimeFor(options: MapleClientOptions): Runtime {
   const runtime: Runtime = {
     options,
     config,
-    transport: createTransport({ ...options, ...(pairing ? { solo: pairing } : {}) }),
+    transport: createTransport(transportOptions(options, pairing)),
     drafts,
     images: createImageKeeper(),
     assist: createAssistRunner({
@@ -458,10 +467,22 @@ function runtimeFor(options: MapleClientOptions): Runtime {
       approvals: [],
       myApproval: null,
       solo: pairing !== undefined,
+      local: pairing !== undefined || config.solo,
+      removal: null,
     }),
   };
 
   return runtime;
+}
+
+/** What the transport takes of the client's options: `solo` there is a pairing, not a switch. */
+function transportOptions(options: MapleClientOptions, pairing: Pairing | undefined) {
+  return {
+    branch: options.branch,
+    ...(options.basePath === undefined ? {} : { basePath: options.basePath }),
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(pairing === undefined ? {} : { solo: pairing }),
+  };
 }
 
 /** Where a preference is kept, which is where a draft is kept. */
@@ -545,8 +566,22 @@ function composer(runtime: Runtime, change: Partial<ComposerState>): void {
   patch(runtime, { composer: { ...runtime.state.composer, ...change } });
 }
 
-/** The draft stays; the judgement does not. Nothing off-screen is worth a call. */
+/** Nothing in it: no words, no attachment, no image the reviewer chose. */
+function isBlank(state: ComposerState): boolean {
+  const chosen = state.held !== undefined && state.held.source !== "capture";
+  return state.body.trim() === "" && state.attachments.length === 0 && !chosen;
+}
+
+/**
+ * A draft with words stays, and the judgement does not. A blank one is thrown
+ * away, so Esc on a composer nobody wrote in leaves nothing on the list.
+ */
 function closeComposer(runtime: Runtime): void {
+  const open = runtime.state.composer;
+  if (isWritable(open) && isBlank(open)) {
+    discardDraft(runtime);
+    return;
+  }
   runtime.assist.cancel();
   runtime.drafts.flush();
   composer(runtime, { open: false, assist: ASSIST_IDLE });
@@ -769,7 +804,7 @@ function sameList(was: readonly Comment[], now: readonly Comment[]): boolean {
 /** A route that cannot say who this is means a guest, not a failed load. */
 async function whoAmI(
   runtime: Runtime,
-): Promise<Pick<ClientState, "approval" | "assist" | "github" | "media" | "user">> {
+): Promise<Pick<ClientState, "approval" | "assist" | "github" | "media" | "removal" | "user">> {
   try {
     const identity = await runtime.transport.me();
     runtime.judges = identity.assist ? { pillars: identity.assist.pillars } : null;
@@ -779,6 +814,7 @@ async function whoAmI(
       media: identity.media === true,
       assist: assistFrom(runtime),
       approval: { supported: false, required: identity.approval?.required === true },
+      removal: identity.removal ?? null,
     };
   } catch (error) {
     runtime.options.logger?.warn("Could not identify the reviewer; offering the guest flow.", {
@@ -790,6 +826,7 @@ async function whoAmI(
       media: false,
       assist: null,
       approval: null,
+      removal: null,
     };
   }
 }
@@ -858,8 +895,8 @@ function linked(runtime: Runtime, github: GitHubLink): void {
 
 async function endSolo(runtime: Runtime): Promise<void> {
   forgetPairing(storageOf(runtime.options));
-  runtime.transport = createTransport(runtime.options);
-  patch(runtime, { solo: false });
+  runtime.transport = createTransport(transportOptions(runtime.options, undefined));
+  patch(runtime, { solo: false, local: runtime.config.solo });
   await load(runtime);
 }
 
@@ -975,7 +1012,8 @@ function holdImage(runtime: Runtime, image: HeldImage): void {
   const { draftId } = runtime.state.composer;
   if (draftId === undefined) return;
   runtime.images.hold(draftId, image);
-  write(runtime, { held: image });
+  if (image.source === "capture") composer(runtime, { held: image });
+  else write(runtime, { held: image });
 }
 
 function releaseImage(runtime: Runtime): void {
@@ -1095,7 +1133,7 @@ async function publish(runtime: Runtime, ids?: readonly string[]): Promise<reado
     }
 
     patch(runtime, {
-      comments: [...comments].reverse().concat(runtime.state.comments),
+      comments: withPublished(runtime.state.comments, comments),
       composer: composerAfter(runtime, chosen),
       drafts: runtime.drafts.list(),
       publishing: false,
@@ -1111,6 +1149,19 @@ async function publish(runtime: Runtime, ids?: readonly string[]): Promise<reado
     fail(runtime, cause, upload ? "upload" : "send");
     throw cause;
   }
+}
+
+/**
+ * Newest first. A poll that read the list while the write was in flight may
+ * already hold the new comments, so one already listed is not added twice.
+ */
+function withPublished(
+  listed: readonly Comment[],
+  published: readonly Comment[],
+): readonly Comment[] {
+  const held = new Set(listed.map((comment) => comment.id));
+  const fresh = [...published].reverse().filter((comment) => !held.has(comment.id));
+  return fresh.concat(listed);
 }
 
 /**
@@ -1262,6 +1313,32 @@ async function setStatus(
     fail(runtime, error, "status");
     throw error;
   }
+}
+
+/** Deletes a comment, then forgets it here: the list, the selection and an open card. */
+async function removeComment(runtime: Runtime, id: string): Promise<void> {
+  try {
+    await tracked(runtime, () => runtime.transport.remove(id));
+  } catch (error) {
+    fail(runtime, error, "remove");
+    throw error;
+  }
+
+  const { composer, selected } = runtime.state;
+  patch(runtime, {
+    comments: runtime.state.comments.filter((comment) => comment.id !== id),
+    ...(selected === id ? { selected: null } : {}),
+    ...(composer.viewing === id ? { composer: CLOSED } : {}),
+    error: null,
+  });
+}
+
+/** One comment in the pull-request export's shape, for the clipboard. */
+function commentMarkdown(runtime: Runtime, id: string): string | undefined {
+  const comment = runtime.state.comments.find((one) => one.id === id);
+  if (!comment) return undefined;
+
+  return exportComment(comment, { branch: runtime.options.branch }).markdown;
 }
 
 /** Asked again on every arm: a client-routed page can navigate from a tagged

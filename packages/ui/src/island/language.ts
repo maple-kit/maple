@@ -199,10 +199,39 @@ export function openLabel(count: number): string {
   return `${String(count)} open`;
 }
 
-/** What a screen reader hears on the collapsed pill. */
-export function triggerLabel(count: number): string {
-  return `Open Maple: ${openLabel(count)}`;
+/**
+ * The pill's words for the filter that is on: the same count the list shows,
+ * named for what it counts. `Active` is the open number, as it has always been.
+ */
+export function pillLabel(filter: CommentFilter, count: number): string {
+  const n = String(count);
+  switch (filter) {
+    case "drafts":
+      return `${n} ${count === 1 ? "draft" : "drafts"}`;
+    case "needs_reverify":
+      return `${n} to re-verify`;
+    case "resolved":
+      return `${n} resolved`;
+    case "unpinned":
+      return `${n} unpinned`;
+    default:
+      return openLabel(count);
+  }
 }
+
+/** What a screen reader hears on the collapsed pill. */
+export function triggerLabel(label: string): string {
+  return `Open Maple: ${label}`;
+}
+
+/** The segment beside the pill while drafts wait: what they are, and the way out. */
+export const PILL_DRAFTS_COPY = {
+  unpublished: (count: number) =>
+    `${String(count)} ${count === 1 ? "draft" : "drafts"} unpublished`,
+  review: "Review drafts",
+  publish: "Publish",
+  signIn: "Sign in to publish",
+} as const;
 
 /**
  * What a comment is on, in the words a reviewer would use. A passage is in

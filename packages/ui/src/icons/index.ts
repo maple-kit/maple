@@ -1,5 +1,5 @@
 /**
- * The nineteen icons, one module each.
+ * The twenty-one icons, one module each.
  *
  * This entry names them rather than collecting them: every export below is a
  * distinct module, so importing one drags in one. There is deliberately no
@@ -14,6 +14,7 @@ export { CodeIcon } from "./code.js";
 export { CogIcon } from "./cog.js";
 export { CommentIcon } from "./comment.js";
 export { CommitIcon } from "./commit.js";
+export { CopyIcon } from "./copy.js";
 export { IconCrossfade } from "./crossfade.js";
 export type { IconCrossfadeProps } from "./crossfade.js";
 export { DownloadIcon } from "./download.js";
@@ -29,4 +30,5 @@ export { SmileyIcon } from "./smiley.js";
 export { SparkleIcon } from "./sparkle.js";
 export { TargetIcon } from "./target.js";
 export { TextIcon } from "./text.js";
+export { TrashIcon } from "./trash.js";
 export { UploadIcon } from "./upload.js";

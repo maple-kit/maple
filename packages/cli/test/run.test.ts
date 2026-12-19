@@ -50,7 +50,16 @@ describe("run", () => {
     expect(parsed).toContainEqual({
       kind: "store",
       required: ["list", "append"],
-      optional: ["appendMany", "setStatus", "head", "watch", "approvals", "approve", "unapprove"],
+      optional: [
+        "appendMany",
+        "setStatus",
+        "remove",
+        "head",
+        "watch",
+        "approvals",
+        "approve",
+        "unapprove",
+      ],
     });
   });
 

@@ -30,6 +30,7 @@ import {
   ImportDrafts,
   Island,
   IslandContent,
+  IslandDrafts,
   IslandHint,
   IslandTrigger,
   Item,
@@ -52,7 +53,7 @@ import type { FailedCall } from "@maple-kit/core/client";
 import type { ReactElement } from "react";
 
 /** The island answers for the calls it makes; the panel answers for the send. */
-const LOAD_CALLS: readonly FailedCall[] = ["load", "status", "link"];
+const LOAD_CALLS: readonly FailedCall[] = ["load", "remove", "status", "link"];
 const SEND_CALLS: readonly FailedCall[] = ["send", "upload"];
 
 /** Everything the root takes, plus the few choices the composition itself has. */
@@ -102,6 +103,7 @@ function inventory(defaultOpen: boolean): ReactElement {
     Island,
     { defaultOpen, key: "island" },
     createElement(IslandHint),
+    createElement(IslandDrafts),
     createElement(IslandTrigger),
     createElement(
       IslandContent,

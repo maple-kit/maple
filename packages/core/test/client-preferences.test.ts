@@ -138,6 +138,14 @@ describe("precedence", () => {
     expect(config.pick).toBe("text");
   });
 
+  it.each([
+    ["nothing said", {}, false],
+    ["stated on", { solo: true }, true],
+    ["stated off", { solo: false }, false],
+  ])("solo with %s", (_case, props, expected) => {
+    expect(resolveConfig({ props }).solo).toBe(expected);
+  });
+
   it("carries the props that no link may change", () => {
     const config = resolveConfig({ props: { hideResolved: false } });
     expect(config.hideResolved).toBe(false);

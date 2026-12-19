@@ -144,6 +144,15 @@ export function setCommentStatus(
   return run(call(connector, "setStatus", () => setStatus(id, status, resolution)));
 }
 
+/** Deletes a comment. Resolves false when the connector cannot. */
+export async function removeComment(connector: StoreConnector, id: string): Promise<boolean> {
+  const remove = connector.remove?.bind(connector);
+  if (!remove) return false;
+
+  await run(call(connector, "remove", () => remove(id)));
+  return true;
+}
+
 /**
  * The commit a surface points at now. Undefined for a connector that cannot
  * say and for a branch with no head; the capability report tells them apart.
