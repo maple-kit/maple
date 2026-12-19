@@ -415,6 +415,36 @@ describe("publishing", () => {
     expect(maple.getState().composer).toMatchObject({ open: false, dirty: false });
   });
 
+  it("lists a comment once when a poll read it before the publish answered", async () => {
+    const posted = storedComment({ id: "c_new", body: "The spacing is off." });
+    const listed: Comment[] = [];
+    let wrote!: () => void;
+    const written = new Promise<void>((resolve) => (wrote = resolve));
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(`${MAPLE_BASE}/comments`, () => HttpResponse.json({ comments: listed })),
+      http.post(`${MAPLE_BASE}/comments`, async () => {
+        listed.unshift(posted);
+        wrote();
+        await answered;
+        return HttpResponse.json({ comments: [posted] }, { status: 201 });
+      }),
+    );
+    const maple = client();
+    await maple.load();
+    maple.openComposer(TARGET);
+    maple.setBody("The spacing is off.");
+
+    const publishing = maple.publish();
+    await written;
+    await maple.refresh();
+    answer();
+    await publishing;
+
+    expect(maple.getState().comments.map((found) => found.id)).toEqual(["c_new"]);
+  });
+
   it("publishes nothing rather than posting a blank comment", async () => {
     const maple = client();
     maple.openComposer(TARGET);

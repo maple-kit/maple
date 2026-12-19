@@ -1118,7 +1118,7 @@ async function publish(runtime: Runtime, ids?: readonly string[]): Promise<reado
     }
 
     patch(runtime, {
-      comments: [...comments].reverse().concat(runtime.state.comments),
+      comments: withPublished(runtime.state.comments, comments),
       composer: composerAfter(runtime, chosen),
       drafts: runtime.drafts.list(),
       publishing: false,
@@ -1134,6 +1134,19 @@ async function publish(runtime: Runtime, ids?: readonly string[]): Promise<reado
     fail(runtime, cause, upload ? "upload" : "send");
     throw cause;
   }
+}
+
+/**
+ * Newest first. A poll that read the list while the write was in flight may
+ * already hold the new comments, so one already listed is not added twice.
+ */
+function withPublished(
+  listed: readonly Comment[],
+  published: readonly Comment[],
+): readonly Comment[] {
+  const held = new Set(listed.map((comment) => comment.id));
+  const fresh = [...published].reverse().filter((comment) => !held.has(comment.id));
+  return fresh.concat(listed);
 }
 
 /**
