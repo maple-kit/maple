@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("a tap a text field swallowed", () => {
-  it("says where to click, in one line, and only then", async () => {
+  it("says to tap again, in one line, and only then", async () => {
     await render(
       createElement(
         MapleRoot,
@@ -41,7 +41,7 @@ describe("a tap a text field swallowed", () => {
     field.focus();
     tap(field);
 
-    await vi.waitFor(() => expect(hint()?.textContent).toMatch(/^Typing .* click the page/));
+    await vi.waitFor(() => expect(hint()?.textContent).toMatch(/^Typing .* again to comment here/));
     field.remove();
   });
 });

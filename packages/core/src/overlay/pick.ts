@@ -103,23 +103,46 @@ export interface ElementPickingOptions {
   readonly signal?: AbortSignal;
 }
 
-/** Highlights what is under the pointer and reports what is clicked. */
+/**
+ * Highlights what is under the pointer and reports what is clicked.
+ *
+ * The element is resolved at pointerdown, before the host reacts: a popover
+ * closes on an outside press, and resolving at click would find what was
+ * under it. The press is then kept from the host so the popover stays open.
+ */
 export function startElementPicking(options: ElementPickingOptions): void {
   const listen = listener(options.signal);
   const ignored = options.ignore ?? (() => false);
+  let frozen: Pick | undefined;
 
   listen("pointermove", (event) => {
     options.onHover?.(ignored(event) ? undefined : elementPick(event));
   });
   scrollPanes(options.signal, ignored);
+  listen("pointerdown", (event) => {
+    if (ignored(event)) return;
+    frozen = elementPick(event);
+    holdBack(event);
+  });
+  for (const name of ["mousedown", "pointerup", "mouseup"] as const) {
+    listen(name, (event) => {
+      if (!ignored(event)) holdBack(event);
+    });
+  }
   listen("click", (event) => {
     if (ignored(event)) return;
-    const pick = elementPick(event);
+    const pick = frozen ?? elementPick(event);
+    frozen = undefined;
     if (!pick) return;
-    event.preventDefault();
-    event.stopPropagation();
+    holdBack(event);
     options.onPick(pick);
   });
+}
+
+/** Keeps a press from the host: no outside-click dismissal, no focus change. */
+function holdBack(event: Event): void {
+  if (event.cancelable) event.preventDefault();
+  event.stopImmediatePropagation();
 }
 
 /** How region picking reports what it finds. */
@@ -150,6 +173,10 @@ export function startRegionPicking(options: RegionPickingOptions): void {
   listen("pointerdown", (event) => {
     if (ignored(event)) return;
     origin = { x: event.clientX, y: event.clientY };
+    holdBack(event);
+  });
+  listen("mousedown", (event) => {
+    if (!ignored(event)) holdBack(event);
   });
 
   listen("pointermove", (event) => {
@@ -213,10 +240,12 @@ export function startTextPicking(options: TextPickingOptions): void {
 
 type PointerName =
   "pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "lostpointercapture";
+type MouseName = "click" | "mousedown" | "mouseup";
 
+/** On the window, capturing, so it runs before a host's own document listeners. */
 function listener(signal: AbortSignal | undefined) {
-  return (name: "click" | PointerName, handler: (event: PointerEvent | MouseEvent) => void) => {
-    document.addEventListener(name, handler as EventListener, {
+  return (name: MouseName | PointerName, handler: (event: PointerEvent | MouseEvent) => void) => {
+    window.addEventListener(name, handler as EventListener, {
       capture: true,
       ...(signal === undefined ? {} : { signal }),
     });

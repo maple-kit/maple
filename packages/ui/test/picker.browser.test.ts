@@ -113,11 +113,11 @@ function topAt(x: number, y: number): Element {
 }
 
 /** A tap of this platform's modifier: down and up with nothing between. */
-function tap(): void {
+function tap(target: EventTarget = document): void {
   const key = commentModifier();
   const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
-  document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...flag }));
-  document.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...flag }));
+  target.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
 }
 
 function press(key: string): void {
@@ -440,5 +440,78 @@ describe("the island's comment button", () => {
     const [x, y] = middle(find(".mk-pill"));
 
     expect(topAt(x, y)).toBe(find(".mk-pill"));
+  });
+});
+
+/**
+ * A command palette: a fixed popover whose search box is focused as it opens,
+ * and which closes on a press outside it and when focus leaves it, as Radix does.
+ */
+describe("a popover with a focused search field", () => {
+  function popover(): HTMLElement {
+    const box = document.createElement("div");
+    box.className = "fixture";
+    box.setAttribute("role", "dialog");
+    box.style.cssText =
+      "position:fixed;left:300px;top:100px;width:320px;height:200px;background:#fff";
+    box.innerHTML =
+      '<input aria-label="Search">' +
+      '<div class="option" data-maple-src="src/Option.tsx:3:1" data-maple-name="Option"' +
+      ' style="height:60px;margin-top:20px">Huila</div>';
+    document.body.append(box);
+    const close = (): void => box.remove();
+    document.addEventListener("pointerdown", (event) => {
+      if (!box.contains(event.target as Node)) close();
+    });
+    box.addEventListener("focusout", (event) => {
+      if (!box.contains(event.relatedTarget as Node | null)) close();
+    });
+    box.querySelector("input")?.focus();
+    return box;
+  }
+
+  it("is commented on with a second tap, though the field is focused", async () => {
+    const field = popover().querySelector("input")!;
+
+    tap(field);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(client.getState().pick.armed).toBe(false);
+
+    tap(field);
+    await vi.waitFor(() => expect(client.getState().pick.armed).toBe(true));
+  });
+
+  it("targets the option clicked, and leaves the popover open", async () => {
+    const box = popover();
+    await arm("element");
+    await vi.waitFor(() => expect(root().querySelector(".mk-shield")).not.toBeNull());
+
+    clickAt(...middle(box.querySelector(".option")!));
+
+    await vi.waitFor(() => expect(client.getState().composer.open).toBe(true));
+    expect(client.getState().composer.target?.anchor.source).toBe("src/Option.tsx:3:1");
+    expect(box.isConnected).toBe(true);
+  });
+
+  it("targets what was under the pointer at pointerdown, though the page then moves", async () => {
+    const box = popover();
+    await arm("element");
+    await vi.waitFor(() => expect(root().querySelector(".mk-shield")).not.toBeNull());
+    const [x, y] = middle(box.querySelector(".option")!);
+
+    pointer("pointerdown", x, y);
+    box.remove();
+    topAt(x, y).dispatchEvent(
+      new MouseEvent("click", {
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+
+    await vi.waitFor(() => expect(client.getState().composer.open).toBe(true));
+    expect(client.getState().composer.target?.anchor.source).toBe("src/Option.tsx:3:1");
   });
 });
