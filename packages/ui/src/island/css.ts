@@ -1177,6 +1177,17 @@ function transfer(): string {
   color: var(--mk-ok);
 }
 
+/* Deleting: the same box, in the danger token. */
+.mk-icon-btn-danger {
+  color: var(--mk-danger);
+}
+
+.mk-icon-btn-danger:hover {
+  border-color: var(--mk-danger);
+  background: color-mix(in srgb, var(--mk-danger) 12%, transparent);
+  color: var(--mk-danger);
+}
+
 .mk-icon-btn:disabled {
   opacity: 0.5;
   cursor: default;

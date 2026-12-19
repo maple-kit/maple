@@ -20,6 +20,7 @@ import {
   useRemovable,
 } from "../comment-actions.js";
 import { cx } from "../cx.js";
+import { CheckIcon, CopyIcon, TrashIcon } from "../icons/index.js";
 import { useSignedOut } from "../island/saved.js";
 import { StatusButton } from "../island/status-button.js";
 import { Slot } from "../slot.js";
@@ -159,10 +160,12 @@ function Reading(props: { readonly id: string }): ReactNode {
       {
         key: "copy",
         type: "button",
-        className: "mk-btn mk-btn-quiet mk-press",
+        className: "mk-icon-btn mk-press",
+        "aria-label": copyLabel(result),
+        title: copyLabel(result),
         onClick: () => void copy(),
       },
-      copyLabel(result),
+      createElement(result === "copied" ? CheckIcon : CopyIcon, { size: 14 }),
     ),
     removable
       ? createElement(
@@ -170,10 +173,12 @@ function Reading(props: { readonly id: string }): ReactNode {
           {
             key: "delete",
             type: "button",
-            className: "mk-btn mk-btn-quiet mk-press",
+            className: "mk-icon-btn mk-icon-btn-danger mk-press",
+            "aria-label": COMMENT_ACTIONS_COPY.delete,
+            title: COMMENT_ACTIONS_COPY.delete,
             onClick: () => setConfirming(true),
           },
-          COMMENT_ACTIONS_COPY.delete,
+          createElement(TrashIcon, { size: 14 }),
         )
       : null,
     confirming
