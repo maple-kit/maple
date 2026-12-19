@@ -10,9 +10,16 @@ import { useMaple } from "@maple-kit/react";
 
 import type { Draft } from "@maple-kit/core/overlay";
 
-/** The drafts the reviewer saved: all but the new one still being typed. */
+const NONE: readonly Draft[] = [];
+
+/**
+ * The drafts the reviewer saved: all but the new one still being typed. None
+ * at all in solo mode, where a comment is kept the moment it is written and
+ * there is no draft to publish.
+ */
 export function useSavedDrafts(): readonly Draft[] {
-  const { composer, drafts } = useMaple();
+  const { composer, drafts, local } = useMaple();
+  if (local) return NONE;
   const typing = composer.open && composer.resumed !== true ? composer.draftId : undefined;
   return typing === undefined ? drafts : drafts.filter((draft) => draft.id !== typing);
 }

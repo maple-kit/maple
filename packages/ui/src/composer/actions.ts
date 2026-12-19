@@ -6,7 +6,8 @@
  * unsent, on the list and on the page with everything else waiting.
  * **Publish** (or ⌘/Ctrl+Enter in the field) is the deliberate act that puts
  * it in the store. Both are disabled on a blank body. Signed out, there is no
- * Publish: saving is primary and a link says why.
+ * Publish: saving is primary and a link says why. In solo mode there is no
+ * draft at all: one **Save** button keeps the comment where it was written.
  */
 
 import { useMaple, useMapleClient } from "@maple-kit/react";
@@ -40,6 +41,9 @@ export const SAVE_DRAFT_LABEL = "Save as draft";
 /** The verb, because publishing is the act and the comment already exists. */
 export const PUBLISH_LABEL = "Publish";
 
+/** Solo mode keeps a comment where it was written, so the act is only saving. */
+export const SOLO_SAVE_LABEL = "Save";
+
 /** Said beside Save as draft while publishing needs a sign-in. */
 export const SIGN_IN_HINT = { link: "Sign in", rest: " to publish directly" } as const;
 
@@ -53,13 +57,14 @@ export const VIEW_LABELS = {
 /** The two controls, and room beside them for a later one. */
 export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleActionsProps>(
   function MapleActions(props, ref) {
-    const { composer, publishing } = useMaple();
+    const { composer, local, publishing } = useMaple();
     const client = useMapleClient();
     const Element = (props.asChild ? Slot : "footer") as "footer";
 
     const publish = usePublish();
-    const signedOut = useSignedOut();
-    const publishLabel = publishing ? spun(PUBLISH_LABEL) : PUBLISH_LABEL;
+    const signedOut = useSignedOut() && !local;
+    const idleLabel = local ? SOLO_SAVE_LABEL : PUBLISH_LABEL;
+    const publishLabel = publishing ? spun(idleLabel) : idleLabel;
 
     const className = props.className ? `mk-composer-foot ${props.className}` : "mk-composer-foot";
 
@@ -82,16 +87,18 @@ export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleAction
       props.children,
       createElement("span", { className: "mk-composer-fill" }),
       signedOut ? signInHint(client) : null,
-      createElement(
-        "button",
-        {
-          type: "button",
-          className: cx("mk-btn mk-press", signedOut ? "mk-btn-primary" : "mk-btn-quiet"),
-          disabled: composer.body.trim() === "",
-          onClick: () => client.keepDraft(),
-        },
-        SAVE_DRAFT_LABEL,
-      ),
+      local
+        ? null
+        : createElement(
+            "button",
+            {
+              type: "button",
+              className: cx("mk-btn mk-press", signedOut ? "mk-btn-primary" : "mk-btn-quiet"),
+              disabled: composer.body.trim() === "",
+              onClick: () => client.keepDraft(),
+            },
+            SAVE_DRAFT_LABEL,
+          ),
       signedOut
         ? null
         : createElement(
