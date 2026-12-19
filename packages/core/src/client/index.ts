@@ -64,6 +64,7 @@ export {
   opensMock,
   TAP_IDLE,
   TAP_MS,
+  TAP_SETTLE_MS,
   tapStep,
   watchCommentTap,
   watchEscape,

@@ -1,4 +1,4 @@
-import { commentModifier, createMapleClient } from "@maple-kit/core/client";
+import { commentModifier, createMapleClient, TAP_SETTLE_MS } from "@maple-kit/core/client";
 import { toCommentContext } from "@maple-kit/core/overlay";
 import { http, HttpResponse } from "msw";
 import { createElement } from "react";
@@ -198,12 +198,13 @@ describe("the modifier tap, with a real selection on the page", () => {
     expect(selection.toString()).toContain("Retention fell");
   });
 
-  function tap(target: EventTarget = document): void {
+  async function tap(target: EventTarget = document): Promise<void> {
     const key = commentModifier();
     const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
     const init = { key, bubbles: true, composed: true };
     target.dispatchEvent(new KeyboardEvent("keydown", { ...init, ...flag }));
     target.dispatchEvent(new KeyboardEvent("keyup", init));
+    await new Promise((resolve) => setTimeout(resolve, TAP_SETTLE_MS));
   }
 
   it("takes the selected passage as a text pick on a tap", async () => {
@@ -211,7 +212,7 @@ describe("the modifier tap, with a real selection on the page", () => {
     await render(tree());
     selectAPassage();
 
-    tap();
+    await tap();
 
     expect(client.getState().pick).toEqual({ armed: true, kind: "text" });
   });
@@ -221,7 +222,7 @@ describe("the modifier tap, with a real selection on the page", () => {
     await render(tree());
     window.getSelection()?.removeAllRanges();
 
-    tap();
+    await tap();
 
     expect(client.getState().pick).toEqual({ armed: true, kind: "element" });
   });
@@ -233,7 +234,7 @@ describe("the modifier tap, with a real selection on the page", () => {
     field.dataset["probe"] = "field";
     document.body.append(field);
 
-    tap(field);
+    await tap(field);
 
     expect(client.getState().pick.armed).toBe(false);
   });

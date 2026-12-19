@@ -17,6 +17,14 @@ export const MOCK_SHORTCUT = "m";
 /** Longest a modifier may stay down and still count as a tap. */
 export const TAP_MS = 500;
 
+/**
+ * How long a finished tap waits before it acts, and is dropped if the window
+ * blurs or hides first. macOS keeps the Tab of Cmd+Tab from the page, so a
+ * quick switch to another app arrives as a clean Cmd tap; Chrome sends the
+ * blur about 15 ms after the keyup.
+ */
+export const TAP_SETTLE_MS = 100;
+
 /** The modifier whose tap starts a comment. */
 export type TapModifier = "Meta" | "Alt";
 
@@ -253,12 +261,26 @@ export interface TapOptions {
   readonly signal?: AbortSignal;
 }
 
-/** Listens for the comment tap until the signal aborts. */
+/** Listens for the comment tap until the signal aborts. A tap acts `TAP_SETTLE_MS` after its keyup. */
 export function watchCommentTap(options: TapOptions): void {
   const view = options.view ?? window;
   const modifier = options.modifier ?? commentModifier();
   const when = options.signal === undefined ? {} : { signal: options.signal };
   let state = TAP_IDLE;
+  const pending = new Set<ReturnType<typeof setTimeout>>();
+  const settle = (act: () => void): void => {
+    const timer = setTimeout(() => {
+      pending.delete(timer);
+      act();
+    }, TAP_SETTLE_MS);
+    pending.add(timer);
+  };
+  const forget = (): void => {
+    state = TAP_IDLE;
+    for (const timer of pending) clearTimeout(timer);
+    pending.clear();
+  };
+  options.signal?.addEventListener("abort", forget);
 
   const feed = (event: Event, type: TapInput["type"]): void => {
     const key = event as KeyboardEvent;
@@ -278,8 +300,8 @@ export function watchCommentTap(options: TapOptions): void {
       modifier,
     );
     state = step.state;
-    if (step.fire) options.onTap();
-    if (step.close) options.onClose?.();
+    if (step.fire) settle(() => options.onTap());
+    if (step.close) settle(() => options.onClose?.());
     // An Alt keyup the page leaves alone focuses the browser's menu bar on Windows.
     if (type === "keyup" && modifier === "Alt" && (step.fire || step.close)) event.preventDefault();
     // Maple's own field is not the host's: no hint to click the page.
@@ -290,13 +312,11 @@ export function watchCommentTap(options: TapOptions): void {
   for (const type of ["keydown", "keyup", "pointerdown", "wheel"] as const) {
     view.addEventListener(type, (event) => feed(event, type), capture);
   }
-  view.addEventListener("blur", () => (state = TAP_IDLE), when);
+  view.addEventListener("blur", forget, when);
   view.addEventListener(
     "visibilitychange",
     (event) => {
-      if ((event.target as Partial<Document> | null)?.visibilityState === "hidden") {
-        state = TAP_IDLE;
-      }
+      if ((event.target as Partial<Document> | null)?.visibilityState === "hidden") forget();
     },
     when,
   );

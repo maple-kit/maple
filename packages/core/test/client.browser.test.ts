@@ -5,6 +5,7 @@ import {
   commentModifier,
   createDraftKeeper,
   createMapleClient,
+  TAP_SETTLE_MS,
   watchCommentTap,
   watchTheme,
 } from "../src/client/index.js";
@@ -144,10 +145,14 @@ function tap(target: EventTarget = document, extra: KeyboardEventInit = {}): voi
   const init = { key, bubbles: true, composed: true, ...extra };
   target.dispatchEvent(new KeyboardEvent("keydown", { ...init, ...flag }));
   target.dispatchEvent(new KeyboardEvent("keyup", init));
+  vi.advanceTimersByTime(TAP_SETTLE_MS);
 }
 
 /** Copying a paragraph must not start a comment. This is that test. */
 describe("the modifier tap over a real page", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   it("arms a text pick of the passage already selected on the page", () => {
     const maple = client();
     const paragraph = selectParagraph();
@@ -253,21 +258,16 @@ describe("the modifier tap over a real page", () => {
   });
 
   it("raises the hint for a tap a text field swallowed, then drops it", () => {
-    vi.useFakeTimers();
-    try {
-      const maple = client();
-      const field = document.createElement("input");
-      document.body.append(field);
-      field.focus();
-      tap(field);
+    const maple = client();
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    tap(field);
 
-      expect(maple.getState().tap.hint).toBe(true);
-      vi.advanceTimersByTime(3100);
-      expect(maple.getState().tap.hint).toBe(false);
-      field.remove();
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(maple.getState().tap.hint).toBe(true);
+    vi.advanceTimersByTime(3100);
+    expect(maple.getState().tap.hint).toBe(false);
+    field.remove();
   });
 
   it("raises no hint for a tap in Maple's own field", () => {
@@ -291,6 +291,50 @@ describe("the modifier tap over a real page", () => {
     tap();
 
     expect(maple.getState().tap.focus).toBe(before + 1);
+    expect(maple.getState().pick.armed).toBe(false);
+  });
+
+  it("does nothing when the window loses focus right after the tap", () => {
+    const maple = client();
+    const key = commentModifier();
+    const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
+    document.dispatchEvent(new KeyboardEvent("keydown", { key, ...flag, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+    window.dispatchEvent(new FocusEvent("blur"));
+    vi.advanceTimersByTime(TAP_SETTLE_MS);
+
+    expect(maple.getState().pick.armed).toBe(false);
+  });
+
+  it("does not close Maple when the window loses focus right after the Shift tap", () => {
+    const maple = client();
+    const key = commentModifier();
+    const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
+    const send = (type: string, init: KeyboardEventInit) =>
+      document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }));
+    const before = maple.getState().tap.close;
+
+    send("keydown", { key, ...flag });
+    send("keydown", { key: "Shift", shiftKey: true, ...flag });
+    send("keyup", { key, shiftKey: true });
+    send("keyup", { key: "Shift" });
+    window.dispatchEvent(new FocusEvent("blur"));
+    vi.advanceTimersByTime(TAP_SETTLE_MS);
+
+    expect(maple.getState().tap.close).toBe(before);
+  });
+
+  it("does nothing when the page is hidden right after the tap", () => {
+    const maple = client();
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const key = commentModifier();
+    const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
+    document.dispatchEvent(new KeyboardEvent("keydown", { key, ...flag, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    vi.advanceTimersByTime(TAP_SETTLE_MS);
+    hidden.mockRestore();
+
     expect(maple.getState().pick.armed).toBe(false);
   });
 
@@ -349,6 +393,9 @@ describe("polling once started", () => {
 });
 
 describe("an Alt tap Maple consumes", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   const send = (type: string, init: KeyboardEventInit): KeyboardEvent => {
     const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
     document.dispatchEvent(event);
@@ -369,6 +416,7 @@ describe("an Alt tap Maple consumes", () => {
 
     send("keydown", { key: "AltGraph", altKey: true, ctrlKey: true });
     expect(send("keyup", { key: "AltGraph" }).defaultPrevented).toBe(false);
+    vi.advanceTimersByTime(TAP_SETTLE_MS);
     expect(taps).toBe(1);
     stop.abort();
   });
