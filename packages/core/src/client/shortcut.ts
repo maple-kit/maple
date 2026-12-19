@@ -6,8 +6,7 @@
  * character), and a lone modifier does not. A tap has to check what else
  * happened while it was down: `Cmd`+`C` is copy, and a bare `m` has to check
  * where it landed, because a reviewer typing into the host's search box is
- * typing, not commenting. Tapping twice in a row is how that reviewer says
- * they mean it, which is how a popover with an autofocused field is commented on.
+ * typing, not commenting, unless they tap twice in a row to say they mean it.
  */
 
 import { OVERLAY_MARKER } from "../anchor/text-position.js";
@@ -60,9 +59,8 @@ export interface TapInput {
 }
 
 /**
- * `downAt` is when the modifier went down, or null; `spoiled` means something
- * else happened; `typing` means focus was in a text field when it went down;
- * `ignoredAt` is when a tap a text field swallowed came up, or null.
+ * `downAt`: when the modifier went down. `spoiled`: something else happened.
+ * `typing`: focus was in a text field. `ignoredAt`: when a swallowed tap ended.
  */
 interface PlainState {
   readonly downAt: number | null;

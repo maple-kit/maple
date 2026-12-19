@@ -459,13 +459,28 @@ describe("a popover with a focused search field", () => {
       '<div class="option" data-maple-src="src/Option.tsx:3:1" data-maple-name="Option"' +
       ' style="height:60px;margin-top:20px">Huila</div>';
     document.body.append(box);
-    const close = (): void => box.remove();
-    document.addEventListener("pointerdown", (event) => {
-      if (!box.contains(event.target as Node)) close();
-    });
-    box.addEventListener("focusout", (event) => {
-      if (!box.contains(event.relatedTarget as Node | null)) close();
-    });
+    const listening = new AbortController();
+    // Deferred, as a real popover's dismiss is: a removal inside blur throws.
+    const close = (): void =>
+      queueMicrotask(() => {
+        listening.abort();
+        if (box.isConnected) box.remove();
+      });
+    const signal = listening.signal;
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!box.contains(event.target as Node)) close();
+      },
+      { signal },
+    );
+    box.addEventListener(
+      "focusout",
+      (event) => {
+        if (!box.contains(event.relatedTarget as Node | null)) close();
+      },
+      { signal },
+    );
     box.querySelector("input")?.focus();
     return box;
   }
