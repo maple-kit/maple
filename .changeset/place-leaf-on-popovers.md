@@ -13,3 +13,6 @@ rather than the one beneath it.
 
 The first tap on a fresh browser now arms passage (`text`) picking rather than
 element picking; a remembered last kind still wins.
+
+The pick kinds are now ordered text, element, region, so tapping the modifier
+again while armed walks them in that order, and the picker bar lists them so.

@@ -111,7 +111,7 @@ search box as it opens can still be commented on without clicking out first.
 Any key or press between the two taps makes them two first taps.
 
 A tap with nothing remembered arms a passage (`text`); after that it arms the
-kind used last, and tapping again while armed walks text, region, element.
+kind used last, and tapping again while armed walks text, element, region.
 
 An armed element or region pick resolves its target at `pointerdown`, on the
 window in the capture phase, and keeps the press from the page: `pointerdown`,

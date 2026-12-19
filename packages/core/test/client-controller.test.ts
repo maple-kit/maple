@@ -227,7 +227,20 @@ describe("arming a pick", () => {
       return maple.getState().pick.kind;
     });
 
-    expect(seen).toEqual(["region", "element", "text"]);
+    expect(seen).toEqual(["region", "text", "element"]);
+  });
+
+  it.each([
+    ["text", "element"],
+    ["element", "region"],
+    ["region", "text"],
+  ] as const)("armNext from %s while armed arms %s", (from, next) => {
+    const maple = client();
+    maple.arm(from);
+
+    maple.armNext();
+
+    expect(maple.getState().pick).toEqual({ armed: true, kind: next });
   });
 
   it("disarms when a composer opens, so nothing stays armed behind it", () => {

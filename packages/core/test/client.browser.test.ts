@@ -186,9 +186,9 @@ describe("the modifier tap over a real page", () => {
     press();
     expect(maple.getState().pick).toEqual({ armed: true, kind: "text" });
     press();
-    expect(maple.getState().pick.kind).toBe("region");
-    press();
     expect(maple.getState().pick.kind).toBe("element");
+    press();
+    expect(maple.getState().pick.kind).toBe("region");
     press();
     expect(maple.getState().pick.kind).toBe("text");
   });

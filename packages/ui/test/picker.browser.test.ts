@@ -227,9 +227,9 @@ describe("an armed pick", () => {
     await vi.waitFor(() => expect(client.getState().pick).toEqual({ armed: true, kind: "text" }));
 
     tap();
-    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("region"));
-    tap();
     await vi.waitFor(() => expect(client.getState().pick.kind).toBe("element"));
+    tap();
+    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("region"));
     tap();
     await vi.waitFor(() => expect(client.getState().pick.kind).toBe("text"));
   });
@@ -426,7 +426,7 @@ describe("the island's comment button", () => {
     await reopen();
     expect(find(COMMENT).getAttribute("aria-pressed")).toBe("true");
     click();
-    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("region"));
+    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("element"));
     expect(root().querySelector(".mk-card")).not.toBeNull();
 
     client.disarm();
