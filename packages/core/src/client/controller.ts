@@ -416,7 +416,7 @@ function runtimeFor(options: MapleClientOptions): Runtime {
     }),
     judges: null,
     assistOn: config.assist,
-    lastPick: readPreferences(storageOf(options)).lastPick ?? "element",
+    lastPick: readPreferences(storageOf(options)).lastPick ?? "text",
     polling: false,
     listeners: new Set(),
     now: options.now ?? Date.now,

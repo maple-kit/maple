@@ -209,6 +209,14 @@ describe("arming a pick", () => {
     expect(maple.getState().pick).toEqual({ armed: false });
   });
 
+  it("armNext arms text when nothing was armed before", () => {
+    const maple = client();
+
+    maple.armNext();
+
+    expect(maple.getState().pick).toEqual({ armed: true, kind: "text" });
+  });
+
   it("armNext arms the kind armed last, then walks the order and wraps", () => {
     const maple = client();
     maple.arm("region");

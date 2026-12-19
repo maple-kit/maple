@@ -224,16 +224,14 @@ describe("an armed pick", () => {
 
   it("cycles the three kinds on the modifier tapped again, without going back to the island", async () => {
     tap();
-    await vi.waitFor(() =>
-      expect(client.getState().pick).toEqual({ armed: true, kind: "element" }),
-    );
+    await vi.waitFor(() => expect(client.getState().pick).toEqual({ armed: true, kind: "text" }));
 
-    tap();
-    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("text"));
     tap();
     await vi.waitFor(() => expect(client.getState().pick.kind).toBe("region"));
     tap();
     await vi.waitFor(() => expect(client.getState().pick.kind).toBe("element"));
+    tap();
+    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("text"));
   });
 
   it("no longer cycles on t, which is a letter a reviewer types", async () => {
@@ -420,13 +418,13 @@ describe("the island's comment button", () => {
     await reopen();
     expect(find(COMMENT).getAttribute("aria-pressed")).toBe("false");
     click();
-    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("element"));
+    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("text"));
     await vi.waitFor(() => expect(root().querySelector(".mk-card")).toBeNull());
 
     await reopen();
     expect(find(COMMENT).getAttribute("aria-pressed")).toBe("true");
     click();
-    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("text"));
+    await vi.waitFor(() => expect(client.getState().pick.kind).toBe("region"));
     expect(root().querySelector(".mk-card")).not.toBeNull();
 
     client.disarm();

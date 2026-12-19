@@ -10,3 +10,6 @@ to tap again. An armed element or region pick also resolves its target at
 `pointerdown` and keeps the press from the page, so the popover no longer
 closes under the reviewer and the comment lands on the element they pressed
 rather than the one beneath it.
+
+The first tap on a fresh browser now arms passage (`text`) picking rather than
+element picking; a remembered last kind still wins.

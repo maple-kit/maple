@@ -216,14 +216,14 @@ describe("the modifier tap, with a real selection on the page", () => {
     expect(client.getState().pick).toEqual({ armed: true, kind: "text" });
   });
 
-  it("arms element picking on a tap with nothing selected", async () => {
+  it("arms text picking on a tap with nothing selected", async () => {
     started();
     await render(tree());
     window.getSelection()?.removeAllRanges();
 
     tap();
 
-    expect(client.getState().pick).toEqual({ armed: true, kind: "element" });
+    expect(client.getState().pick).toEqual({ armed: true, kind: "text" });
   });
 
   it("stays out of the way of anyone typing", async () => {
