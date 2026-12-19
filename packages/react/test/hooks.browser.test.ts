@@ -173,7 +173,7 @@ describe("the controller the provider built", () => {
     const flag = key === "Meta" ? { metaKey: true } : { altKey: true };
     document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...flag }));
     document.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
-    await expect.element(screen.getByTestId("picker")).toHaveTextContent("element");
+    await expect.element(screen.getByTestId("picker")).toHaveTextContent("text");
   });
 
   it("asks the route for the branch on mount, and does not when told not to", async () => {

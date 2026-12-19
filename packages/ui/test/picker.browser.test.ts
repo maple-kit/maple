@@ -307,6 +307,8 @@ describe("an armed pick", () => {
  */
 describe("the island while a pick is armed", () => {
   it("collapses when a pick is armed from it", async () => {
+    client.arm("element");
+    client.disarm();
     find<HTMLButtonElement>(".mk-pill").click();
     await vi.waitFor(() => expect(root().querySelector(".mk-card")).not.toBeNull());
 

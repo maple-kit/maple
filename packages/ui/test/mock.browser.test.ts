@@ -15,6 +15,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { Maple } from "../src/maple.js";
 import { MapleMock } from "../src/mock/index.js";
+import { rememberPick } from "./fixtures.js";
 import { offlineFetch } from "./offline.js";
 
 import type { MockPlan, MockPlanState } from "@maple-kit/core/connectors";
@@ -530,6 +531,7 @@ describe("Maple.Mock inside <Maple />", () => {
   });
 
   it("answers m while a pick is armed, and ends the pick", async () => {
+    rememberPick("element");
     installed = installMock({ ignore: () => true });
     await render(maple());
     await vi.waitFor(() => expect(find(".mk-pill")).not.toBeNull());

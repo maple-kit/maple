@@ -242,3 +242,9 @@ export function refusingFetch(options: RefusalOptions): typeof globalThis.fetch 
     );
   };
 }
+
+/** Makes the next tap or island arm pick this kind, as a reviewer's last choice would. */
+export function rememberPick(kind: "element" | "region" | "text"): void {
+  const key = `maple:prefs:${location.origin}`;
+  localStorage.setItem(key, JSON.stringify({ lastPick: kind }));
+}
