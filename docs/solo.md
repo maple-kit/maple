@@ -82,6 +82,21 @@ shows no solo screenshots; the comments still work.
 
 The token is 32 random bytes, in the link only, and dies with the bridge.
 
+## Taking a comment back
+
+A solo comment can be deleted, because the one owner of the machine is the only
+author the bridge knows: it mounts the route with no identity connector, so
+every comment is the guest's and the guest may delete the guest's own. A leaf's
+context menu (right-click, or the context-menu key or Shift+F10 on a focused
+leaf) offers **Delete comment** with a confirmation, and **Copy comment**, which
+puts that one comment on the clipboard as the markdown the pull-request export
+uses. The same two sit beside Resolve on an open card.
+
+In solo mode the overlay shows no draft state: comments are written straight to
+the bridge, so there is no draft count, no Drafts filter and no Publish. The
+`solo` prop on `<Maple>` gives the same presentation without a bridge, and
+defaults on when `NODE_ENV` is `development` (`docs/configuration.md`).
+
 ## What an unpaired overlay does
 
 It never probes localhost. In Chrome, every request from a public page to

@@ -80,6 +80,20 @@ their marks even while the island is shut: a selected comment (a
 `?maple-comment=` link opens the island anyway), an armed pick and an open
 composer. Hiding the island from the settings also hides the marks.
 
+## Solo mode by default in development
+
+`solo` on `<Maple>` says the comments live on this machine only, so there is no
+draft and no Publish: the island shows no draft count, no Drafts filter, no
+import or download, and the composer has one **Save** button. It defaults to
+**on when `NODE_ENV` is `development`** and off everywhere else; stating it,
+`solo={true}` or `solo={false}`, always wins. A page paired with a `maple solo`
+bridge (`docs/solo.md`) is in solo mode whatever this says.
+
+`NODE_ENV` is read where the overlay resolves its configuration, as the
+`process.env.NODE_ENV` expression the host's bundler replaces. Where nothing
+replaced it, as in a plain script tag, `process` does not exist and the answer
+is no.
+
 ## The assist tier
 
 Scores a comment as it is typed. Off unless a classifier is configured, so

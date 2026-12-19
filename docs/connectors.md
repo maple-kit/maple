@@ -83,6 +83,19 @@ same commit, with a row here.**
 | `approve`        | `approve`         | resolves `null`                        |
 | `unapprove`      | `unapprove`       | resolves `false`                       |
 
+### Who may delete
+
+`remove` is optional like `setStatus`: an append-only backend omits it, and the
+overlay hides **Delete comment**. The route allows `DELETE /comments/{id}` only
+to a comment's author: the signed-in reviewer whose id the comment carries. A
+deployment with no identity connector has only the guest author, which is the
+local store on one machine, so there the guest may delete the guest's own. One
+rule, `mayRemove` in `packages/core/src/ownership.ts`, is shared by the route
+that enforces it and the overlay that decides whether to offer the action, and
+`GET /me` reports `removal` so the overlay need not guess. The GitHub store edits
+the ledger in place, so a deletion notifies nobody and, like a status change,
+does not repost it.
+
 ### A missing capability is never an empty answer
 
 Every method is present on a `CommentStore` whatever the connector implements,
