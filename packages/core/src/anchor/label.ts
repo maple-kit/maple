@@ -20,8 +20,42 @@ export interface LabelSource {
   readonly anchor?: Pick<Anchor, "component" | "members" | "source">;
 }
 
-/** An acronym, a capitalised or lowercase word, or a run of digits. */
-const WORD = /[A-Z]+(?![a-z])|[A-Z]?[a-z\d]+|\d+/g;
+const isUpper = (char: string | undefined): boolean =>
+  char !== undefined && char >= "A" && char <= "Z";
+const isLower = (char: string | undefined): boolean =>
+  char !== undefined && char >= "a" && char <= "z";
+const isLowerOrDigit = (char: string | undefined): boolean =>
+  isLower(char) || (char !== undefined && char >= "0" && char <= "9");
+
+/** Where the word starting at `at` ends. A capital run gives its last capital to a word after it. */
+function wordEnd(name: string, at: number): number {
+  let end = at;
+  if (!isUpper(name[at])) {
+    while (isLowerOrDigit(name[end])) end += 1;
+    return end;
+  }
+  while (isUpper(name[end])) end += 1;
+  if (!isLower(name[end])) return end;
+  if (end - at >= 2) return end - 1;
+  end += 1;
+  while (isLowerOrDigit(name[end])) end += 1;
+  return end;
+}
+
+/**
+ * An acronym, a capitalised or lowercase word, or a run of digits. A linear
+ * scan: the regex this replaced backtracked quadratically on a long capital run.
+ */
+function wordsOf(name: string): string[] {
+  const words: string[] = [];
+  let at = 0;
+  while (at < name.length) {
+    const end = wordEnd(name, at);
+    if (end > at) words.push(name.slice(at, end));
+    at = Math.max(end, at + 1);
+  }
+  return words;
+}
 
 const ACRONYM = /^[A-Z\d]{2,}$/;
 
@@ -86,7 +120,7 @@ export function sourceFor(source: LabelSource): string | undefined {
  * said out loud, except an acronym, which is left as it was written.
  */
 export function unpickCamelCase(name: string): string {
-  const words = name.match(WORD) ?? [];
+  const words = wordsOf(name);
   return words.map((word, index) => (index === 0 ? leading(word) : trailing(word))).join(" ");
 }
 

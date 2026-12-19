@@ -34,6 +34,7 @@ describe("the pill", () => {
 describe("unpublished drafts beside the pill", () => {
   it("are counted apart from the comments, with a Publish on them", async () => {
     client = await mount();
+    await vi.waitFor(() => expect(pill()).toBe("2 open"));
     expect(segment()).toBeNull();
 
     keep(client, "first");

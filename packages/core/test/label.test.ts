@@ -17,6 +17,9 @@ describe("unpicking a component name", () => {
     ["nav-bar", "Nav bar"],
     ["RETENTION", "RETENTION"],
     ["Yield card", "Yield card"],
+    ["HTMLParser", "HTML parser"],
+    ["A1B", "A1B"],
+    ["ab_CD", "Ab CD"],
   ];
 
   it.each(cases)("reads %s as a noun phrase", (name, expected) => {
@@ -37,5 +40,17 @@ describe("the label for a comment with no element left", () => {
 
   it("says nothing when given neither an element nor an anchor", () => {
     expect(labelFor({})).toBeUndefined();
+  });
+});
+
+describe("unpicking a pathological name", () => {
+  it("takes linear time on a long capital run that ends in a lowercase letter", () => {
+    const name = `${"A".repeat(100_000)}a`;
+    const started = performance.now();
+
+    const said = unpickCamelCase(name);
+
+    expect(said).toBe(`${"A".repeat(99_999)} aa`);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
