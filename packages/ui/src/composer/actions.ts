@@ -73,6 +73,7 @@ export const MapleActions = /** @__PURE__ */ forwardRef<HTMLElement, MapleAction
         Element,
         { ref, className },
         props.children,
+        createElement(ReadingTools, { id: composer.viewing }),
         createElement("span", { className: "mk-composer-fill" }),
         createElement(Reading, { id: composer.viewing }),
       );
@@ -143,16 +144,11 @@ export function usePublish(): () => void {
   };
 }
 
-/**
- * A comment already written: copy it, delete it where allowed, close it, or
- * move it on. Nothing edits the body: one per comment, see docs/replies.
- */
-function Reading(props: { readonly id: string }): ReactNode {
-  const client = useMapleClient();
-  const { comment, removable } = useRemovable(props.id);
+/** Copy and delete, on the left of the footer, where the comment's own tools belong. */
+function ReadingTools(props: { readonly id: string }): ReactNode {
+  const { removable } = useRemovable(props.id);
   const { result, copy } = useCopyComment(props.id);
   const [confirming, setConfirming] = useState(false);
-  const done = comment?.status === "resolved";
 
   return [
     createElement(
@@ -188,6 +184,16 @@ function Reading(props: { readonly id: string }): ReactNode {
           onClose: () => setConfirming(false),
         })
       : null,
+  ];
+}
+
+/** A comment already written: close it, or move it on. One per comment, see docs/replies. */
+function Reading(props: { readonly id: string }): ReactNode {
+  const client = useMapleClient();
+  const { comment } = useRemovable(props.id);
+  const done = comment?.status === "resolved";
+
+  return [
     createElement(
       "button",
       {
