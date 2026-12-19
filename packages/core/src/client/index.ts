@@ -56,6 +56,8 @@ export type {
   PreferencesOptions,
   StoredPreferences,
 } from "./preferences.js";
+export { canRemove } from "./removal.js";
+export type { RemovalConfig } from "./removal.js";
 export {
   commentModifier,
   commentTapLabel,
@@ -65,6 +67,7 @@ export {
   opensMock,
   TAP_IDLE,
   TAP_MS,
+  TAP_SETTLE_MS,
   tapStep,
   watchCommentTap,
   watchEscape,

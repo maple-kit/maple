@@ -124,6 +124,26 @@ export function runStoreContract(options: StoreContractOptions): void {
       });
     });
 
+    it("stops listing a comment that was removed, when supported", async () => {
+      await withSubject(async (connector, branch) => {
+        const remove = connector.remove?.bind(connector);
+        if (!remove) return;
+
+        const [kept, gone] = [
+          await connector.append(sampleComment({ branch, body: "keep me" })),
+          await connector.append(sampleComment({ branch, body: "delete me" })),
+        ];
+        await remove(gone.id);
+
+        const found = await eventually(
+          () => connector.list({ branch }),
+          (page) => !page.comments.some((one) => one.id === gone.id),
+          budget,
+        );
+        expect(found.comments.map((one) => one.id)).toEqual([kept.id]);
+      });
+    });
+
     it("keeps parentId, which is reserved for replies and never set by Maple", async () => {
       await withSubject(async (connector, branch) => {
         const stored = await connector.append(sampleComment({ branch, parentId: "c_parent" }));

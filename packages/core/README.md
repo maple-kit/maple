@@ -79,14 +79,14 @@ with the pull request itself. A connector is one file of plain
 Promise-returning methods, and its capabilities are exactly the methods it
 defines:
 
-| Kind            | Required            | Optional                                                                        |
-| --------------- | ------------------- | ------------------------------------------------------------------------------- |
-| `store`         | `list`, `append`    | `appendMany`, `setStatus`, `head`, `watch`, `approvals`, `approve`, `unapprove` |
-| `media`         | `putBlob`, `getUrl` | `remove`                                                                        |
-| `observability` | `getReplayLink`     | `fetchEvents`                                                                   |
-| `identity`      | `resolveUser`       | —                                                                               |
-| `gate`          | `publish`           | `read`                                                                          |
-| `classifier`    | —                   | `score`, `classify`, `plan`                                                     |
+| Kind            | Required            | Optional                                                                                  |
+| --------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `store`         | `list`, `append`    | `appendMany`, `setStatus`, `remove`, `head`, `watch`, `approvals`, `approve`, `unapprove` |
+| `media`         | `putBlob`, `getUrl` | `remove`                                                                                  |
+| `observability` | `getReplayLink`     | `fetchEvents`                                                                             |
+| `identity`      | `resolveUser`       | —                                                                                         |
+| `gate`          | `publish`           | `read`                                                                                    |
+| `classifier`    | —                   | `score`, `classify`, `plan`                                                               |
 
 Bundled today: `githubStore` and `githubGate`, and `keywordClassifier`, which
 scores and plans offline with no credential. A model-backed classifier is

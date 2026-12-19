@@ -130,7 +130,7 @@ writes the document Maple's route serves as each call's shape. It needs
 ```
 Connector kinds
   store         required: list, append
-                optional: appendMany, setStatus, head, watch, approvals, approve, unapprove
+                optional: appendMany, setStatus, remove, head, watch, approvals, approve, unapprove
   media         required: putBlob, getUrl
                 optional: remove
   observability required: getReplayLink

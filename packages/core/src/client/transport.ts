@@ -13,6 +13,7 @@ import { SOLO_HEADER, SOLO_PARAM } from "./solo.js";
 import type { Pillar } from "../connectors/types.js";
 import type { AssistAnswer } from "../route/assist.js";
 import type { Approval, Comment, CommentStatus, MapleUser, MediaRef } from "../types.js";
+import type { RemovalConfig } from "./removal.js";
 import type { Pairing } from "./solo.js";
 import type { PostedComment, ResolutionClaim } from "./types.js";
 
@@ -75,6 +76,8 @@ export interface Identity {
   readonly assist?: { readonly pillars: readonly Pillar[] };
   /** Whether the merge gate is held until somebody approves the preview. */
   readonly approval?: { readonly required: boolean };
+  /** Whether the store deletes a comment, and whether a guest may. */
+  readonly removal?: RemovalConfig;
 }
 
 /** The route, as the controller sees it. */
@@ -85,6 +88,8 @@ export interface Transport {
   /** Several at once, in one request, so one notification goes out. */
   appendMany(comments: readonly PostedComment[]): Promise<readonly Comment[]>;
   setStatus(id: string, status: CommentStatus, resolution?: ResolutionClaim): Promise<Comment>;
+  /** Deletes a comment this reviewer wrote. The route refuses anyone else. */
+  remove(id: string): Promise<void>;
   /** Null user when the host application has no session for this request. */
   me(): Promise<Identity>;
   /** Judges the comment as it stands. Aborts with the signal, never retries. */
@@ -127,6 +132,12 @@ export function createTransport(options: TransportOptions): Transport {
         method: "PATCH",
         body: JSON.stringify({ status, ...(resolution === undefined ? {} : { resolution }) }),
       }),
+    remove: async (id) => {
+      const query = new URLSearchParams({ branch: options.branch });
+      await call<unknown>(`/comments/${encodeURIComponent(id)}?${query.toString()}`, {
+        method: "DELETE",
+      });
+    },
     me: () => call<Identity>("/me", {}),
     assist: (body, signal) =>
       call<AssistAnswer>("/assist", { method: "POST", body: JSON.stringify({ body }), signal }),

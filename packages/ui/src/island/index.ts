@@ -21,6 +21,8 @@ export type { IslandContentProps } from "./content.js";
 export { IslandContextError, reasonOf, useIsland } from "./context.js";
 export type { DragHandlers, IslandContextValue, IslandPhase, PointerEventLike } from "./context.js";
 export { islandCss } from "./css.js";
+export { IslandDrafts } from "./drafts.js";
+export type { IslandDraftsProps } from "./drafts.js";
 export { DRAG_THRESHOLD_PX, DRAGGING_ATTRIBUTE, useDrag } from "./drag.js";
 export { Filters, FilterPick, FilterTally } from "./filters.js";
 export type { FiltersProps } from "./filters.js";
@@ -37,6 +39,8 @@ export {
   ISLAND_COPY,
   kindPhrase,
   openLabel,
+  PILL_DRAFTS_COPY,
+  pillLabel,
   tapHint,
   SETTINGS_COPY,
   UNSENT_COPY,

@@ -48,10 +48,13 @@ export const ImportDrafts = /** @__PURE__ */ forwardRef<HTMLDivElement, ImportDr
   function ImportDrafts(props, ref) {
     const { asChild, children, className, ...rest } = props;
     const client = useMapleClient();
+    const { local } = useMaple();
     const [open, setOpen] = useState(false);
     const [text, setText] = useState("");
     const [note, setNote] = useState<string | undefined>();
     const [asking, setAsking] = useState<Extract<DraftImportPreview, { ok: true }> | undefined>();
+
+    if (local) return null;
 
     const settle = (outcome: DraftImportOutcome): void => {
       setNote(outcome.ok ? said(outcome) : TRANSFER_COPY[outcome.reason]);
@@ -203,10 +206,11 @@ export const OtherDrafts = /** @__PURE__ */ forwardRef<HTMLDivElement, OtherDraf
   function OtherDrafts(props, ref) {
     const { asChild, children, className, ...rest } = props;
     const client = useMapleClient();
+    const { local } = useMaple();
     const [found, setFound] = useState(() => client.foreignDrafts());
     const [first] = found;
 
-    if (first === undefined) return null;
+    if (local || first === undefined) return null;
     const refresh = (): void => setFound(client.foreignDrafts());
 
     return renderPart(

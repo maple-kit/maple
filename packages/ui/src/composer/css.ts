@@ -759,6 +759,17 @@ function controlCss(): string {
   color: var(--mk-fg);
 }
 
+.mk-btn-danger {
+  border-color: transparent;
+  background: var(--mk-danger);
+  color: var(--mk-bg);
+}
+
+.mk-btn-danger:hover {
+  background: var(--mk-danger);
+  filter: brightness(1.07);
+}
+
 .mk-shut {
   padding: 3px 7px;
   font-size: 12px;

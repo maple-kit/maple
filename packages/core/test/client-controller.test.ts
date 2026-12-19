@@ -423,6 +423,57 @@ describe("the composer", () => {
   });
 });
 
+describe("closing the composer with Escape", () => {
+  it("leaves no draft behind when nothing was written", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toEqual([]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+
+  it("leaves none when what was written has been erased again", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.setBody("Spac");
+    maple.setBody("");
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toEqual([]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+
+  it("makes no draft of the screenshot the picker takes on open", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.holdImage({ blob: new Blob(["x"]), contentType: "image/png", source: "capture" });
+    expect(maple.getState().drafts).toEqual([]);
+
+    maple.closeComposer();
+    expect(maple.getState().drafts).toEqual([]);
+  });
+
+  it("keeps a draft whose screenshot the reviewer chose", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.holdImage({ blob: new Blob(["x"]), contentType: "image/png", source: "offered" });
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toHaveLength(1);
+  });
+
+  it("keeps a draft that has words in it, as before", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.setBody("The spacing is off.");
+    maple.closeComposer();
+
+    expect(maple.getState().drafts.map((draft) => draft.body)).toEqual(["The spacing is off."]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+});
+
 describe("publishing", () => {
   it("posts what is open, keeps the comment, and clears the draft it came from", async () => {
     const maple = client();
@@ -434,6 +485,36 @@ describe("publishing", () => {
     expect(maple.getState().comments.map((found) => found.id)).toEqual([comment?.id]);
     expect(maple.getState().drafts).toEqual([]);
     expect(maple.getState().composer).toMatchObject({ open: false, dirty: false });
+  });
+
+  it("lists a comment once when a poll read it before the publish answered", async () => {
+    const posted = storedComment({ id: "c_new", body: "The spacing is off." });
+    const listed: Comment[] = [];
+    let wrote!: () => void;
+    const written = new Promise<void>((resolve) => (wrote = resolve));
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get(`${MAPLE_BASE}/comments`, () => HttpResponse.json({ comments: listed })),
+      http.post(`${MAPLE_BASE}/comments`, async () => {
+        listed.unshift(posted);
+        wrote();
+        await answered;
+        return HttpResponse.json({ comments: [posted] }, { status: 201 });
+      }),
+    );
+    const maple = client();
+    await maple.load();
+    maple.openComposer(TARGET);
+    maple.setBody("The spacing is off.");
+
+    const publishing = maple.publish();
+    await written;
+    await maple.refresh();
+    answer();
+    await publishing;
+
+    expect(maple.getState().comments.map((found) => found.id)).toEqual(["c_new"]);
   });
 
   it("publishes nothing rather than posting a blank comment", async () => {
@@ -612,6 +693,7 @@ describe("what a link asked for", () => {
         position: "top-left",
         detail: "developer",
         theme: "dark",
+        solo: false,
         hideResolved: false,
         assist: false,
         pins: "open",

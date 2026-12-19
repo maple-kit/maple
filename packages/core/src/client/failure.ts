@@ -14,7 +14,7 @@ import { MapleRequestError } from "./transport.js";
 export type FailureKind = "offline" | "store" | "unauthorized" | "unknown";
 
 /** Which call failed, so a retry knows what to run again. */
-export type FailedCall = "approve" | "link" | "load" | "send" | "status" | "upload";
+export type FailedCall = "approve" | "link" | "load" | "remove" | "send" | "status" | "upload";
 
 /** A failure, in the words a reviewer reads and the shape a surface reads. */
 export interface MapleFailure {
@@ -32,6 +32,7 @@ const SAID: Readonly<Record<FailureKind, Readonly<Record<FailedCall, string>>>> 
     approve: "Sign in before you can approve this preview.",
     load: "Sign in before this deployment can show you its comments.",
     send: "Sign in before this deployment can post your comment.",
+    remove: "Only the person who wrote this comment can delete it.",
     status: "Sign in before this deployment can change a comment.",
     link: "GitHub would not accept the sign-in.",
     upload: "Sign in before this deployment can keep your screenshot.",
@@ -40,6 +41,7 @@ const SAID: Readonly<Record<FailureKind, Readonly<Record<FailedCall, string>>>> 
     approve: "Could not reach this deployment to approve the preview.",
     load: "Could not reach this deployment to load its comments.",
     send: "Could not reach this deployment. Your comment is kept here.",
+    remove: "Could not reach this deployment to delete the comment.",
     status: "Could not reach this deployment to change the comment.",
     link: "Could not reach this deployment to sign in.",
     upload: "Could not reach this deployment to upload the screenshot. Your comment is kept here.",
@@ -48,6 +50,7 @@ const SAID: Readonly<Record<FailureKind, Readonly<Record<FailedCall, string>>>> 
     approve: "The comment store refused the approval.",
     load: "The comment store refused the request, so nothing could be loaded.",
     send: "The comment store refused your comment. It is kept here.",
+    remove: "The comment store refused to delete the comment.",
     status: "The comment store refused the change.",
     link: "The comment store refused the sign-in.",
     upload: "This deployment refused the screenshot. Your comment is kept here.",
@@ -56,6 +59,7 @@ const SAID: Readonly<Record<FailureKind, Readonly<Record<FailedCall, string>>>> 
     approve: "Something went wrong approving the preview.",
     load: "Something went wrong loading the comments.",
     send: "Something went wrong sending your comment. It is kept here.",
+    remove: "Something went wrong deleting the comment.",
     status: "Something went wrong changing the comment.",
     link: "Something went wrong signing in.",
     upload: "Something went wrong uploading the screenshot. Your comment is kept here.",

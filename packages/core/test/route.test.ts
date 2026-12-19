@@ -379,6 +379,7 @@ describe("identity", () => {
       user: { id: "u_7", name: "Reviewer" },
       media: false,
       approval: { required: false },
+      removal: { enabled: true, guests: false },
     });
   });
 
@@ -388,6 +389,7 @@ describe("identity", () => {
       user: null,
       media: false,
       approval: { required: false },
+      removal: { enabled: true, guests: true },
     });
   });
 });

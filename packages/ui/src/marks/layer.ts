@@ -18,6 +18,7 @@ import { pageView, useFrameLoop } from "./frame.js";
 import { clipEdge, edgeOf, markSpot, placeMark } from "./geometry.js";
 import { ringLabel } from "./label.js";
 import { MapleMark } from "./mark.js";
+import { useLeafMenu } from "./menu.js";
 import { useDomVersion, useSteady } from "./mutations.js";
 import { useNudges } from "./nudge.js";
 import { flag, OFF_ATTRIBUTE, place } from "./paint.js";
@@ -91,6 +92,7 @@ export const MapleMarkLayer = /** @__PURE__ */ forwardRef<HTMLDivElement, MarkLa
     );
 
     const nudges = useNudges();
+    const { element: menuElement, handlersFor: menuHandlers } = useLeafMenu();
     const nodes = useRef(new Map<string, HTMLButtonElement>());
     const edges = useRef<EdgeNodes>({});
     const near = useRef<Partial<Record<string, string>>>({});
@@ -130,13 +132,14 @@ export const MapleMarkLayer = /** @__PURE__ */ forwardRef<HTMLDivElement, MarkLa
           createElement(MapleMark, {
             ...markProps(placement, { selectedId, peeked, nudges }),
             ...nudges.handlersFor(placement.comment.id),
+            ...menuHandlers(placement.comment.id, false),
             key: placement.comment.id,
             ref: keep(nodes.current, placement.comment.id),
             onClick: () => onSelect(placement.comment),
             ...pointing(client, placement.comment.id),
           }),
         ),
-      [client, nudges, onSelect, peeked, placed, selectedId],
+      [client, menuHandlers, nudges, onSelect, peeked, placed, selectedId],
     );
     const unsent = useMemo(
       () =>
@@ -144,13 +147,14 @@ export const MapleMarkLayer = /** @__PURE__ */ forwardRef<HTMLDivElement, MarkLa
           createElement(MapleMark, {
             ...draftProps(placement, { peeked, nudges }),
             ...nudges.handlersFor(placement.draft.id),
+            ...menuHandlers(placement.draft.id, true),
             key: placement.draft.id,
             ref: keep(nodes.current, placement.draft.id),
             onClick: () => client.resumeDraft(placement.draft.id),
             ...pointing(client, placement.draft.id),
           }),
         ),
-      [client, drafted, nudges, peeked],
+      [client, drafted, menuHandlers, nudges, peeked],
     );
 
     const classes = className ? `mk-marks ${className}` : "mk-marks";
@@ -161,6 +165,7 @@ export const MapleMarkLayer = /** @__PURE__ */ forwardRef<HTMLDivElement, MarkLa
       { className: classes, ref },
       ...unsent,
       ...marks,
+      menuElement,
       ...EDGES.map((edge) =>
         createElement(MapleEdge, {
           key: `edge-${edge}`,
@@ -205,17 +210,19 @@ function useScrollTo(placed: readonly Placement[], selectedId: string | undefine
   }, [target]);
 }
 
+const NO_DRAFTS: readonly Draft[] = [];
+
 /**
  * The drafts that get a leaf: all of them but the one being written, which the
- * composer's own ring is already standing on.
+ * composer's own ring is already standing on. None in solo mode, which has none.
  */
 function useWaiting(state: ClientState): readonly Draft[] {
-  const { composer, drafts } = state;
+  const { composer, drafts, local } = state;
   const writing = composer.open ? composer.draftId : undefined;
-  return useMemo(
-    () => (writing === undefined ? drafts : drafts.filter((draft) => draft.id !== writing)),
-    [drafts, writing],
-  );
+  return useMemo(() => {
+    if (local) return NO_DRAFTS;
+    return writing === undefined ? drafts : drafts.filter((draft) => draft.id !== writing);
+  }, [drafts, local, writing]);
 }
 
 /** Comments first, then drafts: the order the collision resolver yields in. */

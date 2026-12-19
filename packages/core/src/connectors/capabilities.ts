@@ -15,6 +15,7 @@ export const CONNECTOR_METHODS = {
     "append",
     "appendMany",
     "setStatus",
+    "remove",
     "head",
     "watch",
     "approvals",
