@@ -423,6 +423,25 @@ describe("closing the composer with Escape", () => {
     expect(maple.getState().composer.open).toBe(false);
   });
 
+  it("makes no draft of the screenshot the picker takes on open", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.holdImage({ blob: new Blob(["x"]), contentType: "image/png", source: "capture" });
+    expect(maple.getState().drafts).toEqual([]);
+
+    maple.closeComposer();
+    expect(maple.getState().drafts).toEqual([]);
+  });
+
+  it("keeps a draft whose screenshot the reviewer chose", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.holdImage({ blob: new Blob(["x"]), contentType: "image/png", source: "offered" });
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toHaveLength(1);
+  });
+
   it("keeps a draft that has words in it, as before", () => {
     const maple = client();
     maple.openComposer(TARGET);

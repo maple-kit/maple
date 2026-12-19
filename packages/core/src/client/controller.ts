@@ -566,9 +566,10 @@ function composer(runtime: Runtime, change: Partial<ComposerState>): void {
   patch(runtime, { composer: { ...runtime.state.composer, ...change } });
 }
 
-/** A composer with nothing in it: no words, no screenshot, no attachment. */
+/** Nothing in it: no words, no attachment, no image the reviewer chose. */
 function isBlank(state: ComposerState): boolean {
-  return state.body.trim() === "" && state.attachments.length === 0 && state.held === undefined;
+  const chosen = state.held !== undefined && state.held.source !== "capture";
+  return state.body.trim() === "" && state.attachments.length === 0 && !chosen;
 }
 
 /**
@@ -1011,7 +1012,8 @@ function holdImage(runtime: Runtime, image: HeldImage): void {
   const { draftId } = runtime.state.composer;
   if (draftId === undefined) return;
   runtime.images.hold(draftId, image);
-  write(runtime, { held: image });
+  if (image.source === "capture") composer(runtime, { held: image });
+  else write(runtime, { held: image });
 }
 
 function releaseImage(runtime: Runtime): void {
