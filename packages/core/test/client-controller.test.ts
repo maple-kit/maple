@@ -240,10 +240,10 @@ describe("arming a pick", () => {
 
   it("remembers the kind armed last across a second controller", () => {
     const storage = memoryStorage();
-    client({ storage, origin: "https://preview.example" }).arm("text");
+    client({ storage, origin: "https://preview.example" }).arm("region");
 
     const stored = JSON.parse(storage.getItem("maple:prefs:https://preview.example") ?? "{}");
-    expect(stored).toMatchObject({ lastPick: "text" });
+    expect(stored).toMatchObject({ lastPick: "region" });
   });
 
   it("keeps the other preferences when it remembers the kind", () => {
