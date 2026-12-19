@@ -566,8 +566,21 @@ function composer(runtime: Runtime, change: Partial<ComposerState>): void {
   patch(runtime, { composer: { ...runtime.state.composer, ...change } });
 }
 
-/** The draft stays; the judgement does not. Nothing off-screen is worth a call. */
+/** A composer with nothing in it: no words, no screenshot, no attachment. */
+function isBlank(state: ComposerState): boolean {
+  return state.body.trim() === "" && state.attachments.length === 0 && state.held === undefined;
+}
+
+/**
+ * A draft with words stays, and the judgement does not. A blank one is thrown
+ * away, so Esc on a composer nobody wrote in leaves nothing on the list.
+ */
 function closeComposer(runtime: Runtime): void {
+  const open = runtime.state.composer;
+  if (isWritable(open) && isBlank(open)) {
+    discardDraft(runtime);
+    return;
+  }
   runtime.assist.cancel();
   runtime.drafts.flush();
   composer(runtime, { open: false, assist: ASSIST_IDLE });

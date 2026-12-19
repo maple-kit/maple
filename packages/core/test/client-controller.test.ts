@@ -402,6 +402,38 @@ describe("the composer", () => {
   });
 });
 
+describe("closing the composer with Escape", () => {
+  it("leaves no draft behind when nothing was written", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toEqual([]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+
+  it("leaves none when what was written has been erased again", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.setBody("Spac");
+    maple.setBody("");
+    maple.closeComposer();
+
+    expect(maple.getState().drafts).toEqual([]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+
+  it("keeps a draft that has words in it, as before", () => {
+    const maple = client();
+    maple.openComposer(TARGET);
+    maple.setBody("The spacing is off.");
+    maple.closeComposer();
+
+    expect(maple.getState().drafts.map((draft) => draft.body)).toEqual(["The spacing is off."]);
+    expect(maple.getState().composer.open).toBe(false);
+  });
+});
+
 describe("publishing", () => {
   it("posts what is open, keeps the comment, and clears the draft it came from", async () => {
     const maple = client();
