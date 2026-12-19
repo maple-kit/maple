@@ -79,6 +79,8 @@ export type {
   TapState,
   TapStep,
 } from "./shortcut.js";
+export { canRemove } from "./removal.js";
+export type { RemovalConfig } from "./removal.js";
 export {
   BRIDGE_PARAM,
   capturePairing,

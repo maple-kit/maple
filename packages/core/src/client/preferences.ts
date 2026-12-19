@@ -9,6 +9,7 @@
  * treat a throw as "nothing was stored".
  */
 
+import { developmentBuild } from "./environment.js";
 import { CORNERS, DETAILS, PICK_ORDER, PINS_VISIBILITIES, THEME_PREFERENCES } from "./types.js";
 
 import type { Logger } from "../logger/types.js";
@@ -34,6 +35,7 @@ export const MAPLE_DEFAULTS = {
   theme: "auto",
   assist: true,
   pins: "always",
+  solo: false,
 } as const;
 
 /** What an application sets on the component. Every one of them is optional. */
@@ -55,6 +57,11 @@ export interface MapleProps {
   readonly assist?: boolean;
   /** When the marks on the page are drawn. `open` hides them until Maple is opened. */
   readonly pins?: PinsVisibility;
+  /**
+   * Comments are local-only: no draft and no publish step, so neither is drawn.
+   * Defaults to on when `NODE_ENV` is `development`; stating it wins either way.
+   */
+  readonly solo?: boolean;
 }
 
 /** What a link asked for. Absent fields were not in the query string. */
@@ -98,6 +105,7 @@ export interface MapleConfig {
   readonly allowUrlOverride: boolean;
   readonly assist: boolean;
   readonly pins: PinsVisibility;
+  readonly solo: boolean;
   /** Select it, scroll to it and draw its ring. */
   readonly comment?: string;
   readonly pick?: PickKind;
@@ -199,6 +207,7 @@ export function resolveConfig(input: ConfigInput = {}): MapleConfig {
     ...viewerFrom(input),
     pins: pinsFrom(input),
     hideResolved: props?.hideResolved ?? MAPLE_DEFAULTS.hideResolved,
+    solo: props?.solo ?? MAPLE_DEFAULTS.solo,
     allowUrlOverride,
     assist: query?.assist ?? input.stored?.assist ?? props?.assist ?? MAPLE_DEFAULTS.assist,
     ...present({ comment: query?.comment, pick: query?.pick }),
@@ -314,6 +323,6 @@ export function readMapleConfig(
   return resolveConfig({
     query: parseMapleQuery(globalThis.location?.search ?? ""),
     stored: readPreferences(options),
-    props,
+    props: { ...props, solo: props.solo ?? developmentBuild() },
   });
 }

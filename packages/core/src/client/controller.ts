@@ -10,6 +10,7 @@
 
 import { kindOf } from "../anchor/kind.js";
 import { labelFor } from "../anchor/label.js";
+import { exportComment } from "../export/comment.js";
 import { exportDrafts } from "../export/drafts.js";
 import { selectedText } from "../overlay/pick.js";
 import { pageIsTagged } from "../overlay/tagged.js";
@@ -252,6 +253,11 @@ export interface MapleClient {
 
   setStatus(id: string, status: CommentStatus, resolution?: ResolutionClaim): Promise<Comment>;
 
+  /** Deletes a comment. Rejects where the route refuses: only its author may. */
+  removeComment(id: string): Promise<void>;
+  /** One comment as markdown, the shape the pull-request export uses. */
+  commentAsMarkdown(id: string): string | undefined;
+
   /**
    * Records that this reviewer looked and found nothing to say. The route
    * names the commit: a page choosing one could approve what it never showed.
@@ -383,6 +389,8 @@ export function createMapleClient(options: MapleClientOptions): MapleClient {
     discardDraft: (id) => discardDraft(runtime, id),
 
     setStatus: (id, status, resolution) => setStatus(runtime, id, status, resolution),
+    removeComment: (id) => removeComment(runtime, id),
+    commentAsMarkdown: (id) => commentMarkdown(runtime, id),
 
     approve: (note) => approve(runtime, note),
     unapprove: () => unapprove(runtime),
@@ -458,6 +466,8 @@ function runtimeFor(options: MapleClientOptions): Runtime {
       approvals: [],
       myApproval: null,
       solo: pairing !== undefined,
+      local: pairing !== undefined || config.solo,
+      removal: null,
     }),
   };
 
@@ -769,7 +779,7 @@ function sameList(was: readonly Comment[], now: readonly Comment[]): boolean {
 /** A route that cannot say who this is means a guest, not a failed load. */
 async function whoAmI(
   runtime: Runtime,
-): Promise<Pick<ClientState, "approval" | "assist" | "github" | "media" | "user">> {
+): Promise<Pick<ClientState, "approval" | "assist" | "github" | "media" | "removal" | "user">> {
   try {
     const identity = await runtime.transport.me();
     runtime.judges = identity.assist ? { pillars: identity.assist.pillars } : null;
@@ -779,6 +789,7 @@ async function whoAmI(
       media: identity.media === true,
       assist: assistFrom(runtime),
       approval: { supported: false, required: identity.approval?.required === true },
+      removal: identity.removal ?? null,
     };
   } catch (error) {
     runtime.options.logger?.warn("Could not identify the reviewer; offering the guest flow.", {
@@ -790,6 +801,7 @@ async function whoAmI(
       media: false,
       assist: null,
       approval: null,
+      removal: null,
     };
   }
 }
@@ -859,7 +871,7 @@ function linked(runtime: Runtime, github: GitHubLink): void {
 async function endSolo(runtime: Runtime): Promise<void> {
   forgetPairing(storageOf(runtime.options));
   runtime.transport = createTransport(runtime.options);
-  patch(runtime, { solo: false });
+  patch(runtime, { solo: false, local: runtime.config.solo });
   await load(runtime);
 }
 
@@ -1262,6 +1274,32 @@ async function setStatus(
     fail(runtime, error, "status");
     throw error;
   }
+}
+
+/** Deletes a comment, then forgets it here: the list, the selection and an open card. */
+async function removeComment(runtime: Runtime, id: string): Promise<void> {
+  try {
+    await tracked(runtime, () => runtime.transport.remove(id));
+  } catch (error) {
+    fail(runtime, error, "remove");
+    throw error;
+  }
+
+  const { composer, selected } = runtime.state;
+  patch(runtime, {
+    comments: runtime.state.comments.filter((comment) => comment.id !== id),
+    ...(selected === id ? { selected: null } : {}),
+    ...(composer.viewing === id ? { composer: CLOSED } : {}),
+    error: null,
+  });
+}
+
+/** One comment in the pull-request export's shape, for the clipboard. */
+function commentMarkdown(runtime: Runtime, id: string): string | undefined {
+  const comment = runtime.state.comments.find((one) => one.id === id);
+  if (!comment) return undefined;
+
+  return exportComment(comment, { branch: runtime.options.branch }).markdown;
 }
 
 /** Asked again on every arm: a client-routed page can navigate from a tagged

@@ -5,6 +5,7 @@
  * to an agent strips HTML comments before the model sees them.
  */
 
+export { exportComment } from "./comment.js";
 export { exportDrafts } from "./drafts.js";
 export type { DraftExportOptions } from "./drafts.js";
 export {

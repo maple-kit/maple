@@ -21,6 +21,7 @@ import type {
   PickKind,
 } from "../types.js";
 import type { MapleFailure } from "./failure.js";
+import type { RemovalConfig } from "./removal.js";
 
 /** The picker's word. Declared with the domain vocabulary, because the anchor
  * reads it back off a stored comment and the two cannot both own it. */
@@ -270,6 +271,13 @@ export interface ClientState {
    * comments and screenshots go there, and only there.
    */
   readonly solo: boolean;
+  /**
+   * Comments live on this machine only, so there is no draft and no publish:
+   * paired with a bridge, or configured so (`solo`, on by default in development).
+   */
+  readonly local: boolean;
+  /** What deleting a comment needs, once `GET /me` has answered. Null before. */
+  readonly removal: RemovalConfig | null;
   /** Every approval on this surface, newest first. Empty when none was left. */
   readonly approvals: readonly Approval[];
   /** This reviewer's own approval of the commit on show, when they left one. */
