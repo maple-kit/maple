@@ -1,5 +1,34 @@
 # @maple-kit/ui
 
+## 0.25.0
+
+### Minor Changes
+
+- 0ec2224: A leaf opens a context menu (right-click, or the context-menu key or Shift+F10) with Copy comment and, for the author where the store can delete, Delete comment with a confirmation; the open card gets both too. Unpublished drafts show beside the pill as "N drafts unpublished" with a Publish on it (`Maple.IslandDrafts`), and the pill's text follows the filter ("2 drafts", "1 resolved"). Solo mode, which `solo` turns on by default under `NODE_ENV=development`, shows no draft state: no draft count, filter, import or download, and one Save in the composer. `triggerLabel` now takes the label it announces rather than a count, and `useSavedDrafts` is empty in solo mode.
+
+### Patch Changes
+
+- e4d1d46: Comment on a popover. Tapping the comment modifier twice in a row now starts a
+  comment while focus is in a text field, so a popover with an autofocused search
+  box can be commented on; the first tap still only shows the hint, which now says
+  to tap again. An armed element or region pick also resolves its target at
+  `pointerdown` and keeps the press from the page, so the popover no longer
+  closes under the reviewer and the comment lands on the element they pressed
+  rather than the one beneath it.
+
+  The first tap on a fresh browser now arms passage (`text`) picking rather than
+  element picking; a remembered last kind still wins.
+
+  The pick kinds are now ordered text, element, region, so tapping the modifier
+  again while armed walks them in that order, and the picker bar lists them so.
+
+- Updated dependencies [0ec2224]
+- Updated dependencies [e4d1d46]
+- Updated dependencies [4097424]
+  - @maple-kit/core@0.25.0
+  - @maple-kit/mock@0.25.0
+  - @maple-kit/react@0.25.0
+
 ## 0.24.0
 
 ### Minor Changes

@@ -1,5 +1,21 @@
 # @maple-kit/cli
 
+## 0.25.0
+
+### Minor Changes
+
+- 0ec2224: `maple connectors` lists the new optional store method `remove`.
+
+### Patch Changes
+
+- Updated dependencies [0ec2224]
+- Updated dependencies [0ec2224]
+- Updated dependencies [e4d1d46]
+- Updated dependencies [4097424]
+  - @maple-kit/core@0.25.0
+  - @maple-kit/ui@0.25.0
+  - @maple-kit/lint@0.3.7
+
 ## 0.24.0
 
 ### Patch Changes
