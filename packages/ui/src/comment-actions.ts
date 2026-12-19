@@ -22,8 +22,7 @@ export const COMMENT_ACTIONS_COPY = {
   delete: "Delete comment",
   deleteDraft: "Delete draft",
   confirmTitle: "Delete this comment?",
-  confirmBody:
-    "It is removed for everyone who can see this review, and it cannot be brought back.",
+  confirmBody: "It is removed for everyone who can see this review, and it cannot be brought back.",
   confirm: "Delete",
   cancel: "Cancel",
 } as const;

@@ -69,9 +69,8 @@ export interface StoreConnector extends ConnectorMeta {
   appendMany?(comments: readonly NewComment[]): Promise<readonly Comment[]>;
   setStatus?(id: string, status: CommentStatus, resolution?: CommentResolution): Promise<Comment>;
   /**
-   * Deletes one comment for good. Optional, because a backend that is
-   * append-only cannot honour it, and a surface hides the action where it is
-   * absent. Rejects for an id that does not exist.
+   * Deletes one comment for good. Optional, because an append-only backend
+   * cannot, and a surface hides the action where it is absent.
    */
   remove?(id: string): Promise<void>;
   /**

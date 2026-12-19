@@ -122,7 +122,8 @@ describe("whether a comment is offered for deletion", () => {
     ["before /me answered", null, signedIn, mine, false],
     ["a guest where sign-in exists", on, null, guestComment, false],
     ["a guest with no sign-in", guests, null, guestComment, true],
-  ])("%s", (_name, removal, user, comment, offered) => {
+  ] as const)("%s", (...row) => {
+    const [, removal, user, comment, offered] = row;
     expect(canRemove(removal, user, comment)).toBe(offered);
   });
 });

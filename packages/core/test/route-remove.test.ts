@@ -49,7 +49,8 @@ describe("mayRemove", () => {
     ["a guest on a deployment with sign-in", null, "guest", false, false],
     ["a guest on a deployment with none", null, "guest", true, true],
     ["a guest, for a signed-in author's comment", null, "u_7", true, false],
-  ])("%s", (_name, user, author, guests, allowed) => {
+  ] as const)("%s", (...row) => {
+    const [, user, author, guests, allowed] = row;
     expect(mayRemove(user, written(author), guests)).toBe(allowed);
   });
 });

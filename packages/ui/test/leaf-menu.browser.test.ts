@@ -66,9 +66,7 @@ async function mount(removal: boolean): Promise<HTMLElement> {
   client.start();
   await client.load();
 
-  void render(
-    createElement(MapleRoot, { branch: BRANCH, client }, createElement(MapleMarkLayer)),
-  );
+  void render(createElement(MapleRoot, { branch: BRANCH, client }, createElement(MapleMarkLayer)));
   await vi.waitFor(() => expect(shadow().querySelectorAll(".mk-mark")).toHaveLength(2));
   return marks()[0]!;
 }

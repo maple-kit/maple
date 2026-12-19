@@ -591,6 +591,7 @@ describe("what a link asked for", () => {
         position: "top-left",
         detail: "developer",
         theme: "dark",
+        solo: false,
         hideResolved: false,
         assist: false,
         pins: "open",

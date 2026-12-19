@@ -39,6 +39,7 @@ export const IslandDrafts = /** @__PURE__ */ forwardRef<HTMLDivElement, IslandDr
     const signedOut = useSignedOut();
     if (island.phase !== "closed" || drafts.length === 0) return null;
 
+    const icon = publishing ? createElement(Spinner) : createElement(SendIcon, { size: 13 });
     const review = (): void => {
       client.setFilter("drafts");
       island.setOpen(true);
@@ -77,7 +78,7 @@ export const IslandDrafts = /** @__PURE__ */ forwardRef<HTMLDivElement, IslandDr
                 disabled: publishing,
                 onClick: () => void client.publish().catch(() => undefined),
               },
-              publishing ? createElement(Spinner) : createElement(SendIcon, { size: 13 }),
+              icon,
               PILL_DRAFTS_COPY.publish,
             ),
       ],

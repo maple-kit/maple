@@ -627,9 +627,8 @@ interface RemoveInput {
 }
 
 /**
- * Only the author may delete: a reviewer who can delete another's comment can
- * rewrite what a gate reads. Where no identity connector is mounted, every
- * author is the guest and the one owner of a local store is that guest.
+ * Only the author may delete, or a reviewer could rewrite what a gate reads.
+ * With no identity connector every author is the guest, the one local owner.
  */
 async function removeOne(input: RemoveInput): Promise<Response> {
   const { options, store, request, id } = input;
@@ -718,13 +717,21 @@ function stamp(claim: { sha: string; note?: string }): CommentResolution {
   };
 }
 
+/**
+ * A per-request store is not resolved to answer `/me`, so it is assumed to
+ * delete and the route answers 501 if it does not.
+ */
+function removalEnabled(store: RouteOptions["store"]): boolean {
+  if (store === undefined) return false;
+  return typeof store === "function" || store.capabilities.remove;
+}
+
 async function whoAmI(mount: Mount, request: Request): Promise<Response> {
   const { assist, options } = mount;
   const user = await options.identity?.resolveUser(identityRequest(request));
   const auth = options.githubAuth;
   const github = auth ? await githubState(auth, Object.fromEntries(request.headers)) : undefined;
   const media = (await mediaFor(options, request)) !== null;
-  const store = options.store === undefined ? undefined : await storeFor(options, request);
 
   return json(
     {
@@ -732,7 +739,7 @@ async function whoAmI(mount: Mount, request: Request): Promise<Response> {
       media,
       approval: { required: options.requireApproval === true },
       removal: {
-        enabled: store?.capabilities.remove === true,
+        enabled: removalEnabled(options.store),
         guests: options.identity === undefined,
       },
       ...(github === undefined ? {} : { github }),

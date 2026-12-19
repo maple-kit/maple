@@ -6,8 +6,7 @@
  * unsent, on the list and on the page with everything else waiting.
  * **Publish** (or ⌘/Ctrl+Enter in the field) is the deliberate act that puts
  * it in the store. Both are disabled on a blank body. Signed out, there is no
- * Publish: saving is primary and a link says why. In solo mode there is no
- * draft at all: one **Save** button keeps the comment where it was written.
+ * Publish: saving is primary and a link says why. Solo has only **Save**.
  */
 
 import { useMaple, useMapleClient } from "@maple-kit/react";
@@ -144,9 +143,8 @@ export function usePublish(): () => void {
 }
 
 /**
- * A comment already written: copy it, delete it where that is allowed, close
- * it, or change where it is in its life. Nothing here edits the body — one
- * body per comment, decided in docs/replies.
+ * A comment already written: copy it, delete it where allowed, close it, or
+ * move it on. Nothing edits the body: one per comment, see docs/replies.
  */
 function Reading(props: { readonly id: string }): ReactNode {
   const client = useMapleClient();

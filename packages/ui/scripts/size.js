@@ -27,14 +27,12 @@ const BUDGETS = [
   // 13 KB until the score card; 14 KB until the mock box, whose rules ride in
   // this sheet so Maple.Mock needs no second one inside <Maple /> (a page that
   // only mocks adopts MOCK_CSS, weighed below); 16 KB once its menu joined;
-  // 17 KB for the popup and sign-in; 17.5 KB for the resize handles; 18.5 KB
-  // for the leaf menu, the drafts segment and the danger button.
+  // 17 KB for the popup and sign-in; 17.5 resize handles; 18.5 leaf menu, drafts.
   { name: "the adopted stylesheet", entries: ["stylesheet.js"], max: 18.5 * 1024 },
   // 22 KB until the wordmark; 24 sign-off, unsent list; 26 the pixel leaf
   // (docs/branding.md); 28, 29 drafts; 30 import, export; 31 solo; 32 shared
   // popup; 35 resizable card, edge indicators; 36 pins that follow the DOM;
-  // 37 KB for the route's context read; 39.5 KB for the leaf menu, the shared
-  // copy and delete actions and the drafts segment on the pill.
+  // 37 KB for the route's context read; 39.5 for the leaf menu and drafts segment.
   {
     name: "root + marks + island + icons",
     entries: ["index.js", "marks/index.js", "island/index.js", "icons/index.js"],
@@ -43,8 +41,7 @@ const BUDGETS = [
   // 9 KB until the score card. The extra 1 KB is the card, the kind control
   // and the context card's disclosure. Every byte of it is inert on a
   // deployment with no classifier configured, which is the default. 10.5 KB
-  // for the signed-out buttons: Sign in in place of Publish; 11 KB for Copy and
-  // Delete on a comment already written, and the solo Save.
+  // for the signed-out buttons; 11 KB for Copy, Delete and the solo Save.
   { name: "composer, on top", entries: ["composer/index.js"], max: 11 * 1024 },
   { name: "picker, on top", entries: ["picker/index.js"], max: 3 * 1024 },
   { name: "notice, on top", entries: ["notice/index.js"], max: 1024 },

@@ -528,16 +528,7 @@ function menuCss(): string {
 
 /** Everything the marks add to the overlay's one stylesheet. */
 export function marksCss(): string {
-  return [
-    paintCss(),
-    leafCss(),
-    markCss(),
-    ringCss(),
-    avatarCss(),
-    edgeCss(),
-    cullCss(),
-    menuCss(),
-  ]
+  return [paintCss(), leafCss(), markCss(), ringCss(), avatarCss(), edgeCss(), cullCss(), menuCss()]
     .map((block) => block.trim())
     .join("\n\n");
 }

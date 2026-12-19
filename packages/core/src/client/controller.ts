@@ -49,6 +49,7 @@ import type {
   NavigationView,
 } from "./navigation.js";
 import type { MapleConfig, MapleProps } from "./preferences.js";
+import type { Pairing } from "./solo.js";
 import type { ThemeView, ThemeWatch } from "./theme.js";
 import type {
   DraftImportOutcome,
@@ -415,7 +416,7 @@ function runtimeFor(options: MapleClientOptions): Runtime {
   const runtime: Runtime = {
     options,
     config,
-    transport: createTransport({ ...options, ...(pairing ? { solo: pairing } : {}) }),
+    transport: createTransport(transportOptions(options, pairing)),
     drafts,
     images: createImageKeeper(),
     assist: createAssistRunner({
@@ -472,6 +473,16 @@ function runtimeFor(options: MapleClientOptions): Runtime {
   };
 
   return runtime;
+}
+
+/** What the transport takes of the client's options: `solo` there is a pairing, not a switch. */
+function transportOptions(options: MapleClientOptions, pairing: Pairing | undefined) {
+  return {
+    branch: options.branch,
+    ...(options.basePath === undefined ? {} : { basePath: options.basePath }),
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(pairing === undefined ? {} : { solo: pairing }),
+  };
 }
 
 /** Where a preference is kept, which is where a draft is kept. */
@@ -870,7 +881,7 @@ function linked(runtime: Runtime, github: GitHubLink): void {
 
 async function endSolo(runtime: Runtime): Promise<void> {
   forgetPairing(storageOf(runtime.options));
-  runtime.transport = createTransport(runtime.options);
+  runtime.transport = createTransport(transportOptions(runtime.options, undefined));
   patch(runtime, { solo: false, local: runtime.config.solo });
   await load(runtime);
 }
