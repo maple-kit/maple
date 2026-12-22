@@ -61,7 +61,9 @@ Everything renders inside one shadow root, styled only through
 `new CSSStyleSheet()` and `adoptedStyleSheets`, with positions set by
 `style.setProperty()`. That is what lets Maple mount under
 `script-src 'nonce' 'strict-dynamic'` without asking for a policy change — and
-it stays checkable by reading one function.
+it stays checkable by reading one function. The one sheet outside the shadow
+root, the named-path outlines, is made the same way and adopted into the page
+only while `d` is on.
 
 Every part carries a size budget, held in CI by `scripts/size.js`. Raising one
 is a decision recorded in a commit, not a number that drifts.

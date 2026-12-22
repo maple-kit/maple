@@ -81,6 +81,9 @@ export const SETTINGS_COPY = {
   pinsOpen: {
     name: "Pins only when open",
   },
+  outlinePaths: {
+    name: "Outline named paths",
+  },
   developer: {
     name: "Developer mode",
   },

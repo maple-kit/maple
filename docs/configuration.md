@@ -98,6 +98,14 @@ their marks even while the island is shut: a selected comment (a
 `?maple-comment=` link opens the island anyway), an armed pick and an open
 composer. Hiding the island from the settings also hides the marks.
 
+## Outline named paths
+
+`outlinePaths` on `<Maple>` starts the page with its named-path groups
+outlined (`docs/named-paths.md`). It defaults to off, and resolves like `pins`,
+first match wins: `?maple-paths=on` (or `off`) in the link, the viewer's own
+**Outline named paths** switch in the island's settings (or the `d` key),
+remembered per origin, then the prop, then off.
+
 ## Solo mode by default in development
 
 `solo` on `<Maple>` says the comments live on this machine only, so there is no

@@ -36,6 +36,7 @@ export const MAPLE_DEFAULTS = {
   assist: true,
   pins: "always",
   solo: false,
+  outlinePaths: false,
 } as const;
 
 /** What an application sets on the component. Every one of them is optional. */
@@ -62,6 +63,8 @@ export interface MapleProps {
    * Defaults to on when `NODE_ENV` is `development`; stating it wins either way.
    */
   readonly solo?: boolean;
+  /** Whether named-path groups start outlined on the page. A viewer's choice wins. */
+  readonly outlinePaths?: boolean;
 }
 
 /** What a link asked for. Absent fields were not in the query string. */
@@ -80,6 +83,8 @@ export interface MapleQuery {
   readonly assist?: boolean;
   /** `?maple-pins=open` — a shared link that stays clean until Maple is opened. */
   readonly pins?: PinsVisibility;
+  /** `?maple-paths=on` — outline the named-path groups on this visit. */
+  readonly paths?: boolean;
 }
 
 /** What the viewer settled on last time, on this origin. */
@@ -89,6 +94,7 @@ export interface StoredPreferences {
   readonly theme?: ThemePreference;
   readonly assist?: boolean;
   readonly pins?: PinsVisibility;
+  readonly outlinePaths?: boolean;
   /** The card's size, kept per viewer. Null on a write puts it back to the default. */
   readonly islandSize?: IslandSize | null;
   /** The pick a tap of the modifier arms next time, which is the one the viewer armed last. */
@@ -106,6 +112,7 @@ export interface MapleConfig {
   readonly assist: boolean;
   readonly pins: PinsVisibility;
   readonly solo: boolean;
+  readonly outlinePaths: boolean;
   /** Select it, scroll to it and draw its ring. */
   readonly comment?: string;
   readonly pick?: PickKind;
@@ -165,6 +172,7 @@ export function parseMapleQuery(search: string): MapleQuery {
     pick: oneOf(query.get("maple-new"), PICK_ORDER),
     assist: switched(query.get("maple-assist")),
     pins: oneOf(query.get("maple-pins"), PINS_VISIBILITIES),
+    paths: switched(query.get("maple-paths")),
   });
 }
 
@@ -194,6 +202,12 @@ function pinsFrom(input: ConfigInput): PinsVisibility {
   return query?.pins ?? stored?.pins ?? props?.pins ?? MAPLE_DEFAULTS.pins;
 }
 
+/** Whether named paths are outlined: link, then the viewer, then the app. */
+function outlineFrom(input: ConfigInput): boolean {
+  const { props, query, stored } = input;
+  return query?.paths ?? stored?.outlinePaths ?? props?.outlinePaths ?? MAPLE_DEFAULTS.outlinePaths;
+}
+
 /**
  * Query string, then the viewer's stored preference, then props, then the
  * defaults — for everything but `enabled`, which has a rule of its own above.
@@ -208,6 +222,7 @@ export function resolveConfig(input: ConfigInput = {}): MapleConfig {
     pins: pinsFrom(input),
     hideResolved: props?.hideResolved ?? MAPLE_DEFAULTS.hideResolved,
     solo: props?.solo ?? MAPLE_DEFAULTS.solo,
+    outlinePaths: outlineFrom(input),
     allowUrlOverride,
     assist: query?.assist ?? input.stored?.assist ?? props?.assist ?? MAPLE_DEFAULTS.assist,
     ...present({ comment: query?.comment, pick: query?.pick }),
@@ -255,6 +270,7 @@ function sanitised(stored: StoredPreferences): StoredPreferences {
     theme: oneOf(stored.theme ?? null, THEME_PREFERENCES),
     assist: typeof stored.assist === "boolean" ? stored.assist : undefined,
     pins: oneOf(stored.pins ?? null, PINS_VISIBILITIES),
+    outlinePaths: typeof stored.outlinePaths === "boolean" ? stored.outlinePaths : undefined,
     lastPick: oneOf(stored.lastPick ?? null, PICK_ORDER),
     islandSize: sizeFrom(stored.islandSize),
   });

@@ -111,6 +111,8 @@ export default defineConfig(async ({ command, isPreview, mode }) => {
       maple({
         tagger: preview,
         root: import.meta.dirname,
+        // Press `d` on the page to outline each group (docs/named-paths.md).
+        namedPaths: { components: ["src/app/**"], page: ["src/*.tsx"] },
         // Only the dev and preview servers mount this; a static build has no
         // server, so a deployed copy hosts the route elsewhere. Files under
         // `.maple/`, so a restart keeps what was written; seeded once.

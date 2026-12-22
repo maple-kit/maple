@@ -40,6 +40,7 @@ import {
   Settings,
 } from "./island/index.js";
 import { MapleMarkLayer } from "./marks/index.js";
+import { MapleNamedPaths } from "./marks/outline.js";
 import { MapleMockScope, MapleMockToggle } from "./mock/scope.js";
 import { MapleNotice } from "./notice/index.js";
 import { MaplePicker } from "./picker/index.js";
@@ -84,6 +85,7 @@ export const Maple = /** @__PURE__ */ forwardRef<HTMLDivElement, MapleProps>(
       MapleRoot,
       { ...root, ref },
       createElement(MapleMarkLayer, { key: "marks" }),
+      createElement(MapleNamedPaths, { key: "paths" }),
       createElement(MaplePicker, { key: "picker", ...(hint === undefined ? {} : { hint }) }),
       createElement(
         MapleMockScope,

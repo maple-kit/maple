@@ -90,9 +90,11 @@ cd examples/vite-app && pnpm dlx wrangler@4.147.0 deploy --dry-run --outdir wout
 ## What it proves today
 
 1. **One plugin, no other configuration.** `maple({ tagger })` in
-   `vite.config.ts` is the whole setup.
+   `vite.config.ts` is the whole setup; `namedPaths` there only names two
+   groups for the `d` outline ([named-paths.md](../../docs/named-paths.md)).
 2. **The tagger runs on a preview build.** The bundle carries `data-maple-src`,
-   `data-maple-name`, and the repository-relative source path.
+   `data-maple-name`, `data-maple-path`, and the repository-relative source
+   path.
 3. **A production build carries nothing the tagger emitted.** No tagged
    element and no source path anywhere in the output. Vite needs no stripping
    pass for this: the plugin simply does not run the transform, so there is
