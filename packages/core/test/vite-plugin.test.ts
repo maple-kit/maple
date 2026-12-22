@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
 
 import { NamedPathsError } from "../src/tagger/named-paths.js";
 import { maple } from "../src/vite/index.js";
@@ -34,20 +38,25 @@ describe("the Vite plugin with namedPaths", () => {
 });
 
 describe("the Vite plugin and named packages", () => {
+  const project = mkdtempSync(join(tmpdir(), "maple-pkgs-"));
+  mkdirSync(join(project, "node_modules", "@acme", "ui"), { recursive: true });
+  mkdirSync(join(project, "node_modules", "lodash"), { recursive: true });
+  afterAll(() => rmSync(project, { recursive: true, force: true }));
+
   const namedPaths = { designSystem: ["@acme/ui/**"], localUi: ["src/ui/**"] };
 
   it("serves a named package through the transform instead of pre-bundling it", () => {
-    const plugin = maple({ tagger: true, namedPaths });
+    const plugin = maple({ tagger: true, root: project, namedPaths });
 
-    expect(plugin.config?.()).toEqual({ optimizeDeps: { exclude: ["@acme/ui", "src"] } });
+    expect(plugin.config?.()).toEqual({ optimizeDeps: { exclude: ["@acme/ui"] } });
   });
 
   it("excludes nothing when tagging is off", () => {
-    expect("config" in maple({ namedPaths })).toBe(false);
+    expect("config" in maple({ root: project, namedPaths })).toBe(false);
   });
 
   it("has no config hook without namedPaths", () => {
-    expect("config" in maple({ tagger: true })).toBe(false);
+    expect("config" in maple({ tagger: true, root: project })).toBe(false);
   });
 
   it("transforms a named package's compiled file", async () => {

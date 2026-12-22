@@ -175,21 +175,27 @@ Node's `path.matchesGlob` against the file's path relative to `root`, in POSIX
 form. Groups are tried in key order and the first match wins, so put the
 narrow group first.
 
-The attribute goes on each component's **root** elements: an element, intrinsic
-or composite, with no intrinsic JSX ancestor inside the same function. That is
-what keeps the count one per component rather than one per node.
+The attribute goes on every element, intrinsic or composite, that has no
+intrinsic JSX ancestor inside the same function: the tagger marks every
+composite until the first intrinsic element. That is deliberate and not "one per
+component": a root composite such as a headless `Root` often renders no DOM, so
+nested composites like `Portal > Content > Close` each carry the group and the
+first one that reaches the DOM marks it.
 
-- A composite root is marked too, so a wrapper around a third-party primitive
-  marks the DOM node the primitive renders.
 - A fragment is not an element, so each of its top-level children is a root. A
   `<Fragment>` itself is skipped, because it takes no props.
+- A context provider (`X.Provider`, or a name ending in `Provider`) is skipped
+  the same way, and its children are roots.
 - Both branches of a ternary and a `&&` return are roots.
 - A callback is its own function, so the top element of a `.map` callback is a
   root even though it sits inside a `<ul>`.
+- A file named `*.stories.*`, `*.story.*`, `*.test.*` or `*.spec.*`, or under
+  `__tests__/` or `__mocks__/`, is never marked, even when a glob covers it.
 
 The attribute is written **last**. A component that spreads `{...props}` onto
 its root and is itself marked by its caller therefore ends up carrying its own
-group: the innermost group is the truth.
+group: the innermost group is the truth. A `Slot` or `asChild` pattern merges the
+child's props over its own, so the child's own group wins there too.
 
 It is stripped in production with every other `data-maple-` attribute.
 
@@ -209,8 +215,8 @@ calls to `jsx`, `jsxs` and `jsxDEV` imported from `react/jsx-runtime` or
 `react/jsx-dev-runtime`, and to `createElement` (named, aliased, or through a
 `react` default or namespace import). A call that is a component root by the
 same rule gets `"data-maple-path": "<group>"` as the **last** prop; a `null`
-props argument becomes an object, and an identifier becomes
-`{ ...props, "data-maple-path": … }`. The key and a `jsxDEV`'s trailing
+props argument becomes an object, and an identifier or any other non-literal expression becomes
+`{ ...props, "data-maple-path": … }`, a new object that renders the same. The key and a `jsxDEV`'s trailing
 arguments are untouched. No `data-maple-src` is written: the agent must not edit
 a dependency.
 
@@ -218,7 +224,7 @@ a dependency.
   through the transform instead of a pre-bundle. The cost is that the package
   must be ESM and its files are requested one by one. Production builds have no
   such cost.
-- **Next** adds a Turbopack rule for `*.js` and `*.mjs` per package, scoped by a
+- **Next** adds a Turbopack rule for `*.js`, `*.mjs` and `*.jsx` per package, scoped by a
   `condition: { path }`, beside any rule you already have for those keys, and a
   webpack rule that includes the same packages.
 - **Not covered:** CommonJS packages, a namespace import of the JSX runtime

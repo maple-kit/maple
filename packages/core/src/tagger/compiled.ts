@@ -24,6 +24,7 @@ export interface RuntimeNames {
 const RUNTIMES = new Set(["react/jsx-runtime", "react/jsx-dev-runtime"]);
 const JSX_FACTORIES = new Set(["jsx", "jsxs", "jsxDEV"]);
 const INTRINSIC = /^[a-z]/;
+const PROVIDER = /Provider$/;
 
 /** Reads a program's imports, or returns undefined when it imports no factory. */
 export function collectRuntimeNames(
@@ -71,7 +72,7 @@ export function tagCompiledCall(
   const { arguments: args } = path.node;
   const [type, props] = args;
   if (!isElementCall(path, names) || !type || type.type === "SpreadElement") return;
-  if (isFragment(type, names) || !isRoot(path, names)) return;
+  if (isUnmarkable(type, names) || !isRoot(path, names)) return;
   if (props?.type === "SpreadElement") return;
 
   const entry = types.objectProperty(
@@ -97,14 +98,13 @@ function isIntrinsic(type: BabelTypes.Node): boolean {
   return type.type === "StringLiteral" && INTRINSIC.test(type.value);
 }
 
-function isFragment(type: BabelTypes.Node, names: RuntimeNames): boolean {
-  if (type.type === "Identifier") return names.fragments.has(type.name);
-  return (
-    type.type === "MemberExpression" &&
-    !type.computed &&
-    type.property.type === "Identifier" &&
-    type.property.name === "Fragment"
-  );
+/** A fragment or a context provider: a type that takes no props worth marking. */
+function isUnmarkable(type: BabelTypes.Node, names: RuntimeNames): boolean {
+  if (type.type === "Identifier") return names.fragments.has(type.name) || PROVIDER.test(type.name);
+  if (type.type !== "MemberExpression" || type.computed || type.property.type !== "Identifier") {
+    return false;
+  }
+  return type.property.name === "Fragment" || PROVIDER.test(type.property.name);
 }
 
 function isElementCall(path: NodePath<BabelTypes.CallExpression>, names: RuntimeNames): boolean {

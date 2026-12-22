@@ -17,15 +17,20 @@ export function isIntrinsicName(name: BabelTypes.JSXOpeningElement["name"]): boo
   return name.type === "JSXIdentifier" && INTRINSIC.test(name.name);
 }
 
-/** True for `<Fragment>` and `<React.Fragment>`, which cannot take a prop. */
-export function isFragmentName(name: BabelTypes.JSXOpeningElement["name"]): boolean {
-  if (name.type === "JSXIdentifier") return name.name === "Fragment";
-  return name.type === "JSXMemberExpression" && name.property.name === "Fragment";
+const PROVIDER = /Provider$/;
+
+/** Names that take no props worth marking: a fragment, or a context provider. */
+export function isUnmarkableName(name: BabelTypes.JSXOpeningElement["name"]): boolean {
+  if (name.type === "JSXIdentifier") return name.name === "Fragment" || PROVIDER.test(name.name);
+  return (
+    name.type === "JSXMemberExpression" &&
+    (name.property.name === "Fragment" || PROVIDER.test(name.property.name))
+  );
 }
 
 /** True when this opening element is a component root that can take the attribute. */
 export function isComponentRoot(path: NodePath<BabelTypes.JSXOpeningElement>): boolean {
-  if (isFragmentName(path.node.name)) return false;
+  if (isUnmarkableName(path.node.name)) return false;
 
   let current: NodePath | null = path.parentPath?.parentPath ?? null;
   while (current && !current.isFunction()) {

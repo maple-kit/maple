@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
 
 import { MAPLE_LOADER, MapleConfigError, TAGGED_FILES, withMaple } from "../src/next/index.js";
 
@@ -86,9 +90,14 @@ describe("a preview build with namedPaths", () => {
 });
 
 describe("a preview build naming packages", () => {
+  const project = mkdtempSync(join(tmpdir(), "maple-pkgs-"));
+  mkdirSync(join(project, "node_modules", "@acme", "ui"), { recursive: true });
+  mkdirSync(join(project, "node_modules", "lodash"), { recursive: true });
+  afterAll(() => rmSync(project, { recursive: true, force: true }));
+
   const namedPaths = { designSystem: ["@acme/ui/**", "lodash/**"] };
-  const options = { preview: true, root: "/repo", namedPaths } as const;
-  const loaders = [{ loader: MAPLE_LOADER, options: { root: "/repo", namedPaths } }];
+  const options = { preview: true, root: project, namedPaths } as const;
+  const loaders = [{ loader: MAPLE_LOADER, options: { root: project, namedPaths } }];
 
   it("scopes a rule to each package's files by path condition", () => {
     const rules = rulesOf(withMaple({}, options));
@@ -98,10 +107,13 @@ describe("a preview build naming packages", () => {
       { condition: { path: "**/node_modules/lodash/**" }, loaders },
     ]);
     expect(rules["*.mjs"]).toEqual(rules["*.js"]);
+    expect(rules["*.jsx"]).toEqual(rules["*.js"]);
   });
 
   it("adds no package rule when no glob names a package", () => {
-    const rules = rulesOf(withMaple({}, { preview: true, namedPaths: { a: ["**/ui/**"] } }));
+    const rules = rulesOf(
+      withMaple({}, { preview: true, root: project, namedPaths: { a: ["**/ui/**", "src/ui/**"] } }),
+    );
 
     expect(Object.keys(rules)).toEqual([TAGGED_FILES]);
   });
@@ -136,6 +148,7 @@ describe("a preview build naming packages", () => {
     expect(added?.include?.[0]?.test("C:\\r\\node_modules\\@acme\\ui\\a.js")).toBe(true);
     expect(added?.include?.[0]?.test("/r/node_modules/@acme/ui-kit/a.js")).toBe(false);
     expect(added?.test.test("a.mjs")).toBe(true);
+    expect(added?.test.test("a.jsx")).toBe(true);
   });
 });
 

@@ -148,6 +148,16 @@ describe("compiled createElement calls", () => {
     expect(tag(code)).toContain(expected);
   });
 
+  it("does not mark a context provider, by member or by name", () => {
+    const output = tag(
+      `import { jsx } from "react/jsx-runtime"; export const A = () => jsx(Ctx.Provider, { value: 1, children: jsx(ThemeProvider, { children: jsx("div", {}) }) });`,
+    );
+
+    expect(output).toContain(`jsx(Ctx.Provider, { value: 1,`);
+    expect(output.split(ATTRIBUTE)).toHaveLength(2);
+    expect(output).toContain(`jsx("div", { ${ATTRIBUTE} })`);
+  });
+
   it("does not mark React.Fragment", () => {
     const output = tag(
       `import * as React from "react"; export const A = () => React.createElement(React.Fragment, null, React.createElement("p", null));`,

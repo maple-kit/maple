@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
 
 import {
   groupFor,
@@ -30,6 +34,13 @@ describe("which group a file is in", () => {
       `${ROOT}/node_modules/.pnpm/@acme+ui@1.0.0/node_modules/@acme/ui/dist/index.mjs`,
       "designSystem",
     ],
+    ["a story file", `${ROOT}/src/components/ui/Button.stories.tsx`, undefined],
+    ["a test file", `${ROOT}/src/components/ui/Button.test.tsx`, undefined],
+    ["a spec file", `${ROOT}/src/components/ui/Button.spec.jsx`, undefined],
+    ["a file in __tests__", `${ROOT}/src/components/ui/__tests__/Button.tsx`, undefined],
+    ["a file in __mocks__", `${ROOT}/src/components/ui/__mocks__/Button.tsx`, undefined],
+    ["a story in a package", `${ROOT}/node_modules/@acme/ui/dist/a.stories.js`, undefined],
+    ["a file that only has test in its name", `${ROOT}/src/components/ui/Contest.tsx`, "localUi"],
     ["another package", `${ROOT}/node_modules/lodash/index.js`, undefined],
     [
       "a package whose name only starts the same",
@@ -81,16 +92,29 @@ describe("validating the option", () => {
 });
 
 describe("the packages the globs name", () => {
+  const project = mkdtempSync(join(tmpdir(), "maple-pkgs-"));
+  const nested = join(project, "apps", "web");
+  mkdirSync(join(project, "node_modules", "@acme", "ui"), { recursive: true });
+  mkdirSync(join(project, "node_modules", "lodash"), { recursive: true });
+  mkdirSync(join(nested, "src", "ui"), { recursive: true });
+  afterAll(() => rmSync(project, { recursive: true, force: true }));
+
   const cases: ReadonlyArray<readonly [string, Record<string, string[]>, string[]]> = [
     ["a scoped package", { a: ["@acme/ui/**"] }, ["@acme/ui"]],
     ["an unscoped package", { a: ["lodash/**"] }, ["lodash"]],
     ["a deep glob in a package", { a: ["@acme/ui/dist/**/*.js"] }, ["@acme/ui"]],
+    ["a package that is not installed", { a: ["@acme/missing/**", "nope/**"] }, []],
+    ["a repo directory, which is no package", { a: ["src/ui/**"] }, []],
     ["a wildcard scope names no package", { a: ["@acme/*"] }, []],
     ["a leading wildcard names no package", { a: ["**/ui/**"] }, []],
     ["the same package twice", { a: ["@acme/ui/a/**"], b: ["@acme/ui/b/**"] }, ["@acme/ui"]],
   ];
 
-  it.each(cases)("%s", (_name, groups, expected) => {
-    expect(packageNames(groups)).toEqual(expected);
+  it.each(cases)("%s, found from a nested root", (_name, groups, expected) => {
+    expect(packageNames(groups, nested)).toEqual(expected);
+  });
+
+  it("finds nothing from a root with no node_modules above it", () => {
+    expect(packageNames({ a: ["@acme/ui/**"] }, join(tmpdir(), "maple-no-such-dir"))).toEqual([]);
   });
 });

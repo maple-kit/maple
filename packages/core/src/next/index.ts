@@ -25,7 +25,7 @@ export const MAPLE_LOADER = "@maple-kit/core/loader";
 export const TAGGED_FILES = "*.tsx";
 
 /** Where a named package's compiled files are; each rule is scoped by a path condition. */
-export const PACKAGE_FILES = ["*.js", "*.mjs"] as const;
+export const PACKAGE_FILES = ["*.js", "*.mjs", "*.jsx"] as const;
 
 /**
  * The parts of a Next config this touches, typed loosely on purpose: `next` is
@@ -121,7 +121,7 @@ function rulesFor(config: NextConfigLike, options: WithMapleOptions): Bag {
   const existing = ((config.turbopack as Bag | undefined)?.["rules"] ?? {}) as Bag;
   const rules: Bag = { ...existing, [TAGGED_FILES]: { loaders: [loaderRule(options)] } };
 
-  const packages = packageNames(options.namedPaths);
+  const packages = packageNames(options.namedPaths, options.root ?? process.cwd());
   if (packages.length === 0) return rules;
   for (const key of PACKAGE_FILES) rules[key] = withPackageRule(existing[key], packages, options);
   return rules;
@@ -163,10 +163,10 @@ function webpackWith(existing: unknown, options: WithMapleOptions): unknown {
     const built = before ? before(config, context) : config;
     const rules = built.module?.rules ?? [];
     rules.push({ test: /\.tsx$/, exclude: /node_modules/, use: [loaderRule(options)] });
-    const packages = packageNames(options.namedPaths);
+    const packages = packageNames(options.namedPaths, options.root ?? process.cwd());
     if (packages.length > 0) {
       const include = packages.map((name) => packageDirectory(name));
-      rules.push({ test: /\.m?js$/, include, use: [loaderRule(options)] });
+      rules.push({ test: /\.(?:m?js|jsx)$/, include, use: [loaderRule(options)] });
     }
     return { ...built, module: { ...built.module, rules } };
   };

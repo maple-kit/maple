@@ -6,7 +6,8 @@
  * last `node_modules/`, so `@acme/ui/**` names a package under any layout.
  */
 
-import { posix, relative, sep } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 
 /** Group name to globs. Object key order is precedence: the first match wins. */
 export type NamedPaths = Readonly<Record<string, readonly string[]>>;
@@ -19,6 +20,18 @@ export class NamedPathsError extends Error {
 const GROUP_NAME = /^[A-Za-z][\w-]*$/;
 const GLOB_CHARACTER = /[*?[\]{}()!]/;
 const MODULES = "node_modules/";
+const TEST_MARKS = new Set(["stories", "story", "test", "spec"]);
+const TEST_DIRECTORIES = new Set(["__tests__", "__mocks__"]);
+
+/** `x.test.tsx`, `x.stories.js`, or anything under `__tests__/` or `__mocks__/`. */
+function isTestOrStory(subject: string): boolean {
+  const segments = subject.split("/");
+  const parts = (segments.at(-1) ?? "").split(".").slice(1, -1);
+  return (
+    parts.some((part) => TEST_MARKS.has(part)) ||
+    segments.slice(0, -1).some((segment) => TEST_DIRECTORIES.has(segment))
+  );
+}
 
 /** Throws a NamedPathsError naming the first thing wrong with the option. */
 export function validateNamedPaths(namedPaths: unknown): asserts namedPaths is NamedPaths {
@@ -51,7 +64,8 @@ export function isInNodeModules(filename: string): boolean {
 
 /**
  * The first group whose globs match the file, or undefined. A repository file
- * outside `root` matches nothing, because it has no root-relative path.
+ * outside `root` matches nothing, and neither does a test or story file, even
+ * when a glob covers it.
  */
 export function groupFor(
   namedPaths: NamedPaths | undefined,
@@ -60,7 +74,7 @@ export function groupFor(
 ): string | undefined {
   if (namedPaths === undefined) return undefined;
   const subject = subjectOf(filename, root);
-  if (subject === undefined) return undefined;
+  if (subject === undefined || isTestOrStory(subject)) return undefined;
 
   for (const [name, globs] of Object.entries(namedPaths)) {
     if (globs.some((glob) => posix.matchesGlob(subject, glob))) return name;
@@ -82,19 +96,29 @@ function toPosix(path: string): string {
 }
 
 /**
- * Package names the globs could be naming: the literal leading segments, one
- * for `name/**` and two for `@scope/name/**`. A repository glob such as
- * `src/ui/**` yields `src`, which names no package and is harmless.
+ * Packages the globs name: the literal leading segments (one for `name/**`, two
+ * for `@scope/name/**`), kept only when that directory exists in a node_modules
+ * reachable from `root`, the way Node resolves. `src/ui/**` yields nothing.
  */
-export function packageNames(namedPaths: NamedPaths | undefined): string[] {
+export function packageNames(namedPaths: NamedPaths | undefined, root: string): string[] {
   const names = new Set<string>();
   for (const globs of Object.values(namedPaths ?? {})) {
     for (const glob of globs) {
       const name = leadingPackage(glob);
-      if (name !== undefined) names.add(name);
+      if (name !== undefined && isInstalled(name, root)) names.add(name);
     }
   }
   return [...names];
+}
+
+function isInstalled(name: string, root: string): boolean {
+  let directory = resolve(root);
+  for (;;) {
+    if (existsSync(join(directory, "node_modules", name))) return true;
+    const parent = dirname(directory);
+    if (parent === directory) return false;
+    directory = parent;
+  }
 }
 
 function leadingPackage(glob: string): string | undefined {
