@@ -8,7 +8,7 @@
  * The GitHub link is first: the one row that changes what a comment is.
  */
 
-import { THEME_PREFERENCES } from "@maple-kit/core/client";
+import { NAMED_PATHS_SHORTCUT, THEME_PREFERENCES } from "@maple-kit/core/client";
 import { useMaple, useMapleClient } from "@maple-kit/react";
 import { createElement, forwardRef, useId } from "react";
 
@@ -80,7 +80,7 @@ interface PanelProps {
  */
 function Panel(props: PanelProps): ReactNode {
   const client = useMapleClient();
-  const { pins, position, showResolved, tagged, themePreference } = useMaple();
+  const { outlinePaths, pins, position, showResolved, tagged, themePreference } = useMaple();
   const island = useIsland(PART);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -112,6 +112,12 @@ function Panel(props: PanelProps): ReactNode {
       checked: pins === "open",
       copy: SETTINGS_COPY.pinsOpen,
       onChange: (on: boolean) => client.setPins(on ? "open" : "always"),
+    }),
+    createElement(Setting, {
+      checked: outlinePaths,
+      copy: SETTINGS_COPY.outlinePaths,
+      shortcut: NAMED_PATHS_SHORTCUT,
+      onChange: (on: boolean) => client.setOutlinePaths(on),
     }),
     createElement(Setting, {
       checked: island.developer,
@@ -250,6 +256,8 @@ function Dismiss(props: DismissProps): ReactNode {
 interface SettingProps {
   readonly checked: boolean;
   readonly copy: { readonly name: string };
+  /** The bare key that flips it, for assistive technology. */
+  readonly shortcut?: string;
   readonly onChange: (on: boolean) => void;
 }
 
@@ -270,6 +278,7 @@ function Setting(props: SettingProps): ReactNode {
       role: "switch",
       "aria-checked": props.checked,
       "aria-labelledby": labelId,
+      ...(props.shortcut === undefined ? {} : { "aria-keyshortcuts": props.shortcut }),
       className: "mk-switch",
       onClick: () => props.onChange(!props.checked),
     }),

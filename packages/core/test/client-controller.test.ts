@@ -697,6 +697,7 @@ describe("what a link asked for", () => {
         hideResolved: false,
         assist: false,
         pins: "open",
+        outlinePaths: false,
         allowUrlOverride: true,
         comment: "c_9",
         pick: "region",

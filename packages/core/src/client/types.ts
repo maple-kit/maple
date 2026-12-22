@@ -210,6 +210,8 @@ export interface ClientState {
   readonly islandSize: IslandSize | null;
   /** When the marks are drawn. Remembered per origin. */
   readonly pins: PinsVisibility;
+  /** Whether named-path groups are outlined on the page. Remembered per origin. */
+  readonly outlinePaths: boolean;
   /** Whether the island's card is showing, which the surface reports. */
   readonly islandOpen: boolean;
   /** Hidden for this session. Not gone: anything arriving brings it back. */

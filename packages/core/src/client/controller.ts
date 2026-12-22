@@ -23,7 +23,7 @@ import { startLink } from "./link.js";
 import { createNavigationGuard } from "./navigation.js";
 import { POLL_MS, startPolling } from "./poll.js";
 import { readMapleConfig, readPreferences, writePreferences } from "./preferences.js";
-import { watchCommentTap } from "./shortcut.js";
+import { togglesNamedPaths, watchCommentTap } from "./shortcut.js";
 import { capturePairing, forgetPairing, SOLO_PARAM } from "./solo.js";
 import { themeFrom, watchTheme } from "./theme.js";
 import { readDraftExport, writeDraftExport } from "./transfer.js";
@@ -175,6 +175,8 @@ export interface MapleClient {
   setTheme(preference: ThemePreference): void;
   /** When the marks are drawn. Remembered per origin; presentation only. */
   setPins(pins: PinsVisibility): void;
+  /** Outlines the named-path groups on the page. Remembered per origin; presentation only. */
+  setOutlinePaths(on: boolean): void;
   /** The surface says whether its card is showing, for `pins: "open"`. Not remembered. */
   setIslandOpen(open: boolean): void;
   /** Snapped to a corner by the surface; remembered per origin. */
@@ -350,6 +352,7 @@ export function createMapleClient(options: MapleClientOptions): MapleClient {
     setDetail: (detail) => remember(runtime, { detail }),
     setTheme: (themePreference) => remember(runtime, { themePreference }),
     setPins: (pins) => remember(runtime, { pins }),
+    setOutlinePaths: (outlinePaths) => remember(runtime, { outlinePaths }),
     setIslandOpen: (islandOpen) => {
       if (runtime.state.islandOpen !== islandOpen) patch(runtime, { islandOpen });
     },
@@ -443,6 +446,7 @@ function runtimeFor(options: MapleClientOptions): Runtime {
       detail: config.detail,
       position: config.position,
       pins: config.pins,
+      outlinePaths: config.outlinePaths,
       islandOpen: false,
       islandSize: readPreferences(storageOf(options)).islandSize ?? null,
       hidden: false,
@@ -506,6 +510,7 @@ function remember(runtime: Runtime, change: Partial<ClientState>): void {
       position: runtime.state.position,
       theme: runtime.state.themePreference,
       pins: runtime.state.pins,
+      outlinePaths: runtime.state.outlinePaths,
       islandSize: runtime.state.islandSize,
     },
     storageOf(runtime.options),
@@ -618,6 +623,14 @@ function start(runtime: Runtime): void {
     onIgnored: () => showTapHint(runtime, signal),
   });
   view.addEventListener("storage", (event) => onStorage(runtime, event), { signal });
+  view.addEventListener(
+    "keydown",
+    (event) => {
+      if (!togglesNamedPaths(event as KeyboardEvent)) return;
+      remember(runtime, { outlinePaths: !runtime.state.outlinePaths });
+    },
+    { capture: true, signal },
+  );
   startPolling({
     intervalMs: runtime.options.pollMs ?? POLL_MS,
     document: view.document,

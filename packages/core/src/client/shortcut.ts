@@ -14,6 +14,9 @@ import { OVERLAY_MARKER } from "../anchor/text-position.js";
 /** The key that opens Maple Mock's box. */
 export const MOCK_SHORTCUT = "m";
 
+/** The key that toggles the named-path outline. */
+export const NAMED_PATHS_SHORTCUT = "d";
+
 /** Longest a modifier may stay down and still count as a tap. */
 export const TAP_MS = 500;
 
@@ -374,6 +377,14 @@ const NON_TEXT_INPUTS = new Set([
 
 /** True when this keystroke means "open the mock box" and nothing else. */
 export function opensMock(event: ShortcutEvent, key: string = MOCK_SHORTCUT): boolean {
+  return pressed(event, key);
+}
+
+/** True when this keystroke means "toggle the named-path outline" and nothing else. */
+export function togglesNamedPaths(
+  event: ShortcutEvent,
+  key: string = NAMED_PATHS_SHORTCUT,
+): boolean {
   return pressed(event, key);
 }
 

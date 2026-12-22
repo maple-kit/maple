@@ -47,6 +47,7 @@ export { MapleMark, MapleMark as Mark } from "./mark.js";
 export type { MarkProps } from "./mark.js";
 export { clampNudge, dragged, NUDGE_LIMIT_PX, NUDGE_THRESHOLD_PX, useNudges } from "./nudge.js";
 export type { Nudge, NudgeHandlers, NudgePointer, Nudges } from "./nudge.js";
+export { MapleNamedPaths, MapleNamedPaths as NamedPaths } from "./outline.js";
 export { flag, MOVING_ATTRIBUTE, OFF_ATTRIBUTE, place } from "./paint.js";
 export { PIXEL_LEAF_SHADES, PIXEL_LEAF_VIEW_BOX } from "./pixel-leaf.js";
 export { addresses, placements } from "./placement.js";

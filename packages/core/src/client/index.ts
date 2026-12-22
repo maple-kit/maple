@@ -8,6 +8,7 @@
  */
 
 export type { ContextBody, ContextReason } from "../route/context.js";
+export { PATH_ATTRIBUTE } from "../tagger/attributes.js";
 export {
   ASSIST_DEBOUNCE_MS,
   ASSIST_IDLE,
@@ -38,6 +39,15 @@ export type {
   NavigationView,
 } from "./navigation.js";
 export {
+  assignPathColours,
+  byName,
+  countPaths,
+  outlineNamedPaths,
+  PATH_PALETTE,
+  pathRules,
+} from "./paths.js";
+export type { Outline, OutlineOptions, PathColours, PathCounts } from "./paths.js";
+export {
   MAPLE_DEFAULTS,
   nearestCorner,
   parseMapleQuery,
@@ -64,11 +74,13 @@ export {
   DOUBLE_TAP_MS,
   isEditable,
   MOCK_SHORTCUT,
+  NAMED_PATHS_SHORTCUT,
   opensMock,
   TAP_IDLE,
   TAP_MS,
   TAP_SETTLE_MS,
   tapStep,
+  togglesNamedPaths,
   watchCommentTap,
   watchEscape,
 } from "./shortcut.js";

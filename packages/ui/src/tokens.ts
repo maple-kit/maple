@@ -191,6 +191,8 @@ export const RUNTIME_TOKENS: readonly string[] = [
   // The card, once the viewer has resized it.
   "--mk-card-w",
   "--mk-card-h",
+  // A named-path group's colour, on its row in the chip.
+  "--mk-path",
 ];
 
 /**

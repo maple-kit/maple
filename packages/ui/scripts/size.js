@@ -57,6 +57,13 @@ const BUDGETS = [
   // Loaded only when a reviewer opens "Search all APIs" or "Search all flags".
   { name: "the box's search, loaded on demand", entries: ["mock/search.js"], max: 2 * 1024 },
   // 1 KB until the sign-in steps and the linked branch chip joined it.
+  // Loaded only the first time the outline of named paths is turned on: the
+  // chip, its rules and the engine's glue. `<Maple />` keeps a stub.
+  {
+    name: "the named-path chip, loaded on demand",
+    entries: ["paths/legend.js"],
+    max: 1.5 * 1024,
+  },
   { name: "the default composition, on top", entries: ["maple.js"], max: 1.5 * 1024 },
 ];
 
