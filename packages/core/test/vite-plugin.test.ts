@@ -1,8 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { NamedPathsError } from "../src/tagger/named-paths.js";
 import { maple } from "../src/vite/index.js";
@@ -38,12 +34,9 @@ describe("the Vite plugin with namedPaths", () => {
 });
 
 describe("the Vite plugin and named packages", () => {
-  const project = mkdtempSync(join(tmpdir(), "maple-pkgs-"));
-  mkdirSync(join(project, "node_modules", "@acme", "ui"), { recursive: true });
-  mkdirSync(join(project, "node_modules", "lodash"), { recursive: true });
-  afterAll(() => rmSync(project, { recursive: true, force: true }));
+  const project = "/repo";
 
-  const namedPaths = { designSystem: ["@acme/ui/**"], localUi: ["src/ui/**"] };
+  const namedPaths = { designSystem: { packages: ["@acme/ui"] }, localUi: ["src/ui/**"] };
 
   it("serves a named package through the transform instead of pre-bundling it", () => {
     const plugin = maple({ tagger: true, root: project, namedPaths });

@@ -1,8 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { MAPLE_LOADER, MapleConfigError, TAGGED_FILES, withMaple } from "../src/next/index.js";
 
@@ -90,12 +86,9 @@ describe("a preview build with namedPaths", () => {
 });
 
 describe("a preview build naming packages", () => {
-  const project = mkdtempSync(join(tmpdir(), "maple-pkgs-"));
-  mkdirSync(join(project, "node_modules", "@acme", "ui"), { recursive: true });
-  mkdirSync(join(project, "node_modules", "lodash"), { recursive: true });
-  afterAll(() => rmSync(project, { recursive: true, force: true }));
+  const project = "/repo";
 
-  const namedPaths = { designSystem: ["@acme/ui/**", "lodash/**"] };
+  const namedPaths = { designSystem: { packages: ["@acme/ui", "lodash"] } };
   const options = { preview: true, root: project, namedPaths } as const;
   const loaders = [{ loader: MAPLE_LOADER, options: { root: project, namedPaths } }];
 
@@ -112,7 +105,7 @@ describe("a preview build naming packages", () => {
 
   it("adds no package rule when no glob names a package", () => {
     const rules = rulesOf(
-      withMaple({}, { preview: true, root: project, namedPaths: { a: ["**/ui/**", "src/ui/**"] } }),
+      withMaple({}, { preview: true, root: project, namedPaths: { a: ["src/ui/**"] } }),
     );
 
     expect(Object.keys(rules)).toEqual([TAGGED_FILES]);

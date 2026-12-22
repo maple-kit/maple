@@ -5,7 +5,7 @@ import { mapleTagger } from "../src/tagger/babel.js";
 
 const ROOT = "/repo";
 const FILE = `${ROOT}/node_modules/@acme/ui/dist/index.mjs`;
-const NAMED = { designSystem: ["@acme/ui/**"] };
+const NAMED = { designSystem: { packages: ["@acme/ui"] } };
 
 function tag(code: string, filename = FILE): string {
   const result = transformSync(code, {

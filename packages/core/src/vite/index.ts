@@ -58,7 +58,7 @@ export function maple(options: MapleViteOptions = {}): VitePluginLike {
   if (options.namedPaths !== undefined) validateNamedPaths(options.namedPaths);
   const taggerOptions = taggerOptionsFor(options);
 
-  const packages = tagger ? packageNames(options.namedPaths, options.root ?? process.cwd()) : [];
+  const packages = tagger ? packageNames(options.namedPaths) : [];
   const mount = options.route === undefined ? undefined : middlewareFor(options.route);
 
   return {

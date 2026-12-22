@@ -121,7 +121,7 @@ function rulesFor(config: NextConfigLike, options: WithMapleOptions): Bag {
   const existing = ((config.turbopack as Bag | undefined)?.["rules"] ?? {}) as Bag;
   const rules: Bag = { ...existing, [TAGGED_FILES]: { loaders: [loaderRule(options)] } };
 
-  const packages = packageNames(options.namedPaths, options.root ?? process.cwd());
+  const packages = packageNames(options.namedPaths);
   if (packages.length === 0) return rules;
   for (const key of PACKAGE_FILES) rules[key] = withPackageRule(existing[key], packages, options);
   return rules;
@@ -163,7 +163,7 @@ function webpackWith(existing: unknown, options: WithMapleOptions): unknown {
     const built = before ? before(config, context) : config;
     const rules = built.module?.rules ?? [];
     rules.push({ test: /\.tsx$/, exclude: /node_modules/, use: [loaderRule(options)] });
-    const packages = packageNames(options.namedPaths, options.root ?? process.cwd());
+    const packages = packageNames(options.namedPaths);
     if (packages.length > 0) {
       const include = packages.map((name) => packageDirectory(name));
       rules.push({ test: /\.(?:m?js|jsx)$/, include, use: [loaderRule(options)] });

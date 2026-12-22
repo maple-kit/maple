@@ -5,7 +5,7 @@ import { isTaggable, tagSource } from "../src/tagger/transform.js";
 const ROOT = "/repo";
 const OPTIONS = {
   root: ROOT,
-  namedPaths: { designSystem: ["@acme/ui/**"], localUi: ["src/ui/**"] },
+  namedPaths: { designSystem: { packages: ["@acme/ui"] }, localUi: ["src/ui/**"] },
 };
 const COMPILED = `import { jsx } from "react/jsx-runtime"; export const A = () => jsx("button", {});`;
 

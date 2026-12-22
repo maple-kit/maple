@@ -170,9 +170,11 @@ maple({
 ```
 
 `withMaple` takes the same option. A group name matches `/^[A-Za-z][\w-]*$/` and
-anything else throws when the plugin is created. Every glob is matched with
-Node's `path.matchesGlob` against the file's path relative to `root`, in POSIX
-form. Groups are tried in key order and the first match wins, so put the
+anything else throws when the plugin is created. A group is a list of globs, a
+shorthand for `{ files: [...] }`, or `{ files, packages }` with at least one
+non-empty list. Every `files` glob is matched with Node's `path.matchesGlob`
+against the file's path relative to `root`, in POSIX form, and never matches a
+file in `node_modules`. Groups are tried in key order and the first match wins, so put the
 narrow group first.
 
 The attribute goes on every element, intrinsic or composite, that has no
@@ -201,15 +203,19 @@ It is stripped in production with every other `data-maple-` attribute.
 
 ### Naming a package in node_modules
 
-A glob whose leading segments are literal names a package, matched by the part
-of the path after its **last** `node_modules/`, so it holds under pnpm's nested
-layout too:
+A group's `packages` list names packages by exact npm name, `name` or
+`@scope/name`; a glob there throws. A file under `node_modules` belongs to the
+package named by the path after its **last** `node_modules/`, so it holds under
+pnpm's nested layout and for a nested install:
 
 ```ts
-namedPaths: { designSystem: ["@acme/ui/**"], localUi: ["src/components/ui/**"] }
+namedPaths: {
+  designSystem: { packages: ["@acme/ui"] },
+  localUi: ["src/components/ui/**"],
+}
 ```
 
-A dependency is otherwise never touched. When a glob names it, its `.js`,
+A dependency is otherwise never touched. When a group names it, its `.js`,
 `.mjs` and `.jsx` files go through a second pass over the compiled output:
 calls to `jsx`, `jsxs` and `jsxDEV` imported from `react/jsx-runtime` or
 `react/jsx-dev-runtime`, and to `createElement` (named, aliased, or through a
@@ -229,8 +235,8 @@ a dependency.
   webpack rule that includes the same packages.
 - **Not covered:** CommonJS packages, a namespace import of the JSX runtime
   (`import * as rt from "react/jsx-runtime"`), a workspace package linked from
-  outside `node_modules`, and a wildcard scope such as `@acme/*`, which names no
-  single package: list each one.
+  outside `node_modules`, and part of a package: a package is named whole, never
+  by a glob inside it.
 
 ## `data-maple-label`, which the tagger does not emit
 
@@ -277,7 +283,7 @@ That is correct: both are hints for reviewers, and production has none.
   a disclosure, not a nuisance.
 - **Never tag host components the application did not write.** Tagging a
   `node_modules` component gives the agent a path it must not edit. The one
-  exception is a package a named path claims, and it gets a group name only.
+  exception is a package a group names, and it gets a group name only.
 - **Never change runtime behaviour.** Attributes only; no wrappers, no extra
   elements, no changed prop identity. A React tree that renders differently
   under the tagger is a tagger bug.

@@ -140,6 +140,12 @@ describe("which group is written", () => {
     );
   });
 
+  it("takes the files of an object group", () => {
+    expect(tag(code, undefined, { ui: { files: ["src/ui/**"] } })).toContain(
+      `${PATH_ATTRIBUTE}="ui"`,
+    );
+  });
+
   it("writes nothing in a file no group matches", () => {
     expect(tag(code, `${ROOT}/lib/Card.tsx`)).not.toContain(PATH_ATTRIBUTE);
   });
