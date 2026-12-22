@@ -7,20 +7,20 @@ screen reuses the design system or local code.
 ## Configure
 
 The build names the groups; the options are in [the tagger doc](./tagger.md).
-Each group is a list of globs: a package from `node_modules`, or files in the
-repository, relative to the project root.
+Each group lists repository globs, relative to the project root, or names whole
+packages from `node_modules` under `packages`.
 
 ```ts
 maple({
   tagger: true,
   namedPaths: {
-    designSystem: ["@acme/ui/**"], // a package
+    designSystem: { packages: ["@acme/ui"] }, // a package
     localUi: ["src/components/ui/**"], // repository files
   },
 });
 ```
 
-The first group whose globs match a file wins. Every component rendered from a
+The first group a file belongs to wins. Every component rendered from a
 matched file carries `data-maple-path="<group>"` on its root elements, and the
 attribute is stripped from a production build with the other `data-maple-`
 attributes. Named paths work only where tagging does.
