@@ -10,6 +10,9 @@
  */
 
 import { ATTRIBUTE_PATTERN } from "../tagger/attributes.js";
+import { validateNamedPaths } from "../tagger/named-paths.js";
+
+import type { NamedPaths } from "../tagger/named-paths.js";
 
 /** The loader specifier, which is also what a hand-written config would name. */
 export const MAPLE_LOADER = "@maple-kit/core/loader";
@@ -43,6 +46,11 @@ export interface WithMapleOptions {
   readonly preview: boolean;
   /** Directory emitted paths are relative to. Defaults to the build's own root. */
   readonly root?: string;
+  /**
+   * Groups of files whose components carry `data-maple-path`, as group name to
+   * globs. Throws on an invalid name or glob list.
+   */
+  readonly namedPaths?: NamedPaths;
   /** Extra attribute patterns the application wants stripped from production. */
   readonly removeProperties?: readonly string[];
 }
@@ -65,6 +73,7 @@ export class MapleConfigError extends Error {
  * Pass the patterns through `removeProperties` instead.
  */
 export function withMaple<T extends NextConfigLike>(config: T, options: WithMapleOptions): T {
+  if (options.namedPaths !== undefined) validateNamedPaths(options.namedPaths);
   const compiler = (config.compiler ?? {}) as Bag;
   if (compiler["reactRemoveProperties"] !== undefined) {
     throw new MapleConfigError(
@@ -94,8 +103,14 @@ function stripped(options: WithMapleOptions): string[] {
 }
 
 function loaderRule(options: WithMapleOptions) {
-  const root = options.root;
-  return { loader: MAPLE_LOADER, options: root === undefined ? {} : { root } };
+  const { root, namedPaths } = options;
+  return {
+    loader: MAPLE_LOADER,
+    options: {
+      ...(root === undefined ? {} : { root }),
+      ...(namedPaths === undefined ? {} : { namedPaths }),
+    },
+  };
 }
 
 /** The application's own rules, plus the one that tags. Preview builds only. */

@@ -60,6 +60,20 @@ The installation id is on the installation's settings URL —
 `https://github.com/organizations/<org>/settings/installations/<id>` — and
 `gh api /app/installations` lists it once the key is in hand.
 
+## Named paths
+
+Not an environment variable: `namedPaths` is an option on the Vite plugin
+(`maple({ tagger, namedPaths })`) and on `withMaple`. It maps a group name to
+globs, and every component written in a matching file carries
+`data-maple-path="<name>"` in a preview. Globs are relative to `root`, in POSIX
+form, and the first group in key order wins. `docs/tagger.md` has the rules.
+
+```ts
+namedPaths: {
+  localUi: ["src/components/ui/**"];
+}
+```
+
 ## Pins only when open
 
 `pins` on `<Maple>` decides when the marks on the page, and the edge indicators

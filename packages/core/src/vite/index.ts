@@ -8,10 +8,13 @@
 
 import { createMapleHandler, DEFAULT_BASE_PATH } from "../route/handler.js";
 import { toNodeMiddleware } from "../route/node.js";
+import { validateNamedPaths } from "../tagger/named-paths.js";
 import { isTaggable, tagSource } from "../tagger/transform.js";
 
 import type { RouteOptions } from "../route/handler.js";
 import type { NodeMiddleware } from "../route/node.js";
+import type { TaggerOptions } from "../tagger/babel.js";
+import type { NamedPaths } from "../tagger/named-paths.js";
 
 /** The part of a Vite server this plugin touches. */
 export interface ViteServerLike {
@@ -37,6 +40,11 @@ export interface MapleViteOptions {
   /** Directory emitted paths are relative to. Defaults to the working directory. */
   readonly root?: string;
   /**
+   * Groups of files whose components carry `data-maple-path`, as group name to
+   * globs. Needs `tagger`. Throws at creation on an invalid name or glob list.
+   */
+  readonly namedPaths?: NamedPaths;
+  /**
    * Mounts the SDK route on the dev and preview servers. A statically deployed
    * site has no server, and has to host the route elsewhere.
    */
@@ -46,6 +54,8 @@ export interface MapleViteOptions {
 /** Mounts Maple into a Vite build. */
 export function maple(options: MapleViteOptions = {}): VitePluginLike {
   const tagger = options.tagger ?? false;
+  if (options.namedPaths !== undefined) validateNamedPaths(options.namedPaths);
+  const taggerOptions = taggerOptionsFor(options);
 
   const mount = options.route === undefined ? undefined : middlewareFor(options.route);
 
@@ -54,7 +64,7 @@ export function maple(options: MapleViteOptions = {}): VitePluginLike {
     enforce: "pre",
     async transform(code: string, id: string) {
       if (!tagger || !isTaggable(id)) return undefined;
-      return tagSource(code, id.split("?")[0] ?? id, root(options));
+      return tagSource(code, id.split("?")[0] ?? id, taggerOptions);
     },
     ...(mount === undefined
       ? {}
@@ -69,6 +79,9 @@ function middlewareFor(route: RouteOptions): NodeMiddleware {
   return toNodeMiddleware(createMapleHandler(route), route.basePath ?? DEFAULT_BASE_PATH);
 }
 
-function root(options: MapleViteOptions): { root?: string } {
-  return options.root === undefined ? {} : { root: options.root };
+function taggerOptionsFor(options: MapleViteOptions): TaggerOptions {
+  return {
+    ...(options.root === undefined ? {} : { root: options.root }),
+    ...(options.namedPaths === undefined ? {} : { namedPaths: options.namedPaths }),
+  };
 }
