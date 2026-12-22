@@ -150,6 +150,49 @@ does not recognise is worse than no name at all.
 Columns are 1-based, the way an editor addresses them. Babel counts them from
 zero, so the tagger adds one.
 
+## `data-maple-path`: naming groups of files
+
+`namedPaths` gives a group of files a name, and every component written in one
+of those files marks its DOM with it, so a reviewer can see where a screen's
+pieces come from:
+
+```ts
+maple({
+  tagger: true,
+  namedPaths: {
+    localUi: ["src/components/ui/**"],
+  },
+});
+```
+
+```html
+<button data-maple-src="src/components/ui/Button.tsx:12:5" data-maple-path="localUi">Save</button>
+```
+
+`withMaple` takes the same option. A group name matches `/^[A-Za-z][\w-]*$/` and
+anything else throws when the plugin is created. Every glob is matched with
+Node's `path.matchesGlob` against the file's path relative to `root`, in POSIX
+form. Groups are tried in key order and the first match wins, so put the
+narrow group first.
+
+The attribute goes on each component's **root** elements: an element, intrinsic
+or composite, with no intrinsic JSX ancestor inside the same function. That is
+what keeps the count one per component rather than one per node.
+
+- A composite root is marked too, so a wrapper around a third-party primitive
+  marks the DOM node the primitive renders.
+- A fragment is not an element, so each of its top-level children is a root. A
+  `<Fragment>` itself is skipped, because it takes no props.
+- Both branches of a ternary and a `&&` return are roots.
+- A callback is its own function, so the top element of a `.map` callback is a
+  root even though it sits inside a `<ul>`.
+
+The attribute is written **last**. A component that spreads `{...props}` onto
+its root and is itself marked by its caller therefore ends up carrying its own
+group: the innermost group is the truth.
+
+It is stripped in production with every other `data-maple-` attribute.
+
 ## `data-maple-label`, which the tagger does not emit
 
 A reviewer's surface says "the Yield card", not "YieldCard". That name comes

@@ -19,6 +19,9 @@ export const SOURCE_ATTRIBUTE = `${ATTRIBUTE_PREFIX}src`;
 /** Attribute carrying the display name of the component the element is written in. */
 export const NAME_ATTRIBUTE = `${ATTRIBUTE_PREFIX}name`;
 
+/** Attribute carrying the name of the `namedPaths` group a component's file is in. */
+export const PATH_ATTRIBUTE = `${ATTRIBUTE_PREFIX}path`;
+
 /** Attribute an application sets itself to give a node a logical identity. */
 export const KEY_ATTRIBUTE = `${ATTRIBUTE_PREFIX}key`;
 

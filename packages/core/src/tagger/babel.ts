@@ -11,9 +11,17 @@
 
 import { relative, sep } from "node:path";
 
-import { formatSourceLocation, NAME_ATTRIBUTE, SOURCE_ATTRIBUTE } from "./attributes.js";
+import {
+  formatSourceLocation,
+  NAME_ATTRIBUTE,
+  PATH_ATTRIBUTE,
+  SOURCE_ATTRIBUTE,
+} from "./attributes.js";
 import { componentNameFor } from "./component-name.js";
+import { isComponentRoot } from "./component-root.js";
+import { groupFor, validateNamedPaths } from "./named-paths.js";
 
+import type { NamedPaths } from "./named-paths.js";
 import type { types as BabelTypes, ConfigAPI, NodePath, PluginPass, Visitor } from "@babel/core";
 
 type Types = typeof BabelTypes;
@@ -34,8 +42,14 @@ export interface TaggerOptions {
    * working directory, which every framework runs its build from.
    */
   readonly root?: string;
+  /**
+   * Groups of files whose components are marked with `data-maple-path`. The
+   * first group whose globs match a file names it.
+   */
+  readonly namedPaths?: NamedPaths;
 }
 
+const GROUP_KEY = "maple.group";
 const INTRINSIC = /^[a-z]/;
 
 /**
@@ -48,12 +62,21 @@ export function mapleTagger(
 ): MaplePlugin {
   api.assertVersion?.("^7.22.0 || ^8.0.0");
   const root = options.root ?? process.cwd();
+  const namedPaths = options.namedPaths;
+  if (namedPaths !== undefined) validateNamedPaths(namedPaths);
 
   return {
     name: "maple-tagger",
     visitor: {
+      Program(_path: NodePath<BabelTypes.Program>, state: PluginPass) {
+        state.set(
+          GROUP_KEY,
+          state.filename ? groupFor(namedPaths, state.filename, root) : undefined,
+        );
+      },
       JSXOpeningElement(path: NodePath<BabelTypes.JSXOpeningElement>, state: PluginPass) {
         tag(path, state, api.types, root);
+        tagPath(path, state, api.types);
       },
     },
   };
@@ -80,6 +103,19 @@ function tag(
   if (name && !hasAttribute(node, NAME_ATTRIBUTE)) {
     node.attributes.push(attribute(types, NAME_ATTRIBUTE, name));
   }
+}
+
+/** Appends the group name last, so a component's own group beats one passed down. */
+function tagPath(
+  path: NodePath<BabelTypes.JSXOpeningElement>,
+  state: PluginPass,
+  types: Types,
+): void {
+  const group = state.get(GROUP_KEY) as string | undefined;
+  if (group === undefined || hasAttribute(path.node, PATH_ATTRIBUTE) || !isComponentRoot(path)) {
+    return;
+  }
+  path.node.attributes.push(attribute(types, PATH_ATTRIBUTE, group));
 }
 
 /**

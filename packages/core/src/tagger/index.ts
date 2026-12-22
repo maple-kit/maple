@@ -14,9 +14,13 @@ export {
   LABEL_ATTRIBUTE,
   NAME_ATTRIBUTE,
   parseSourceLocation,
+  PATH_ATTRIBUTE,
   SOURCE_ATTRIBUTE,
 } from "./attributes.js";
 export type { SourceLocation } from "./attributes.js";
 
 export { mapleTagger } from "./babel.js";
 export type { TaggerOptions } from "./babel.js";
+
+export { groupFor, NamedPathsError, packageNames, validateNamedPaths } from "./named-paths.js";
+export type { NamedPaths } from "./named-paths.js";

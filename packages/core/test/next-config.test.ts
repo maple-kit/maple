@@ -67,6 +67,24 @@ describe("a preview build", () => {
   });
 });
 
+describe("a preview build with namedPaths", () => {
+  const namedPaths = { localUi: ["src/ui/**"] };
+
+  it("hands the groups to the loader", () => {
+    const built = withMaple({}, { preview: true, root: "/repo", namedPaths });
+
+    expect(rulesOf(built)[TAGGED_FILES]?.loaders).toEqual([
+      { loader: MAPLE_LOADER, options: { root: "/repo", namedPaths } },
+    ]);
+  });
+
+  it("refuses an invalid group name", () => {
+    expect(() => withMaple({}, { preview: true, namedPaths: { "no good": ["a/**"] } })).toThrow(
+      /not a valid name/,
+    );
+  });
+});
+
 describe("every other build", () => {
   const built: Record<string, unknown> = withMaple({}, { preview: false });
 
