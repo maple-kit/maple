@@ -32,3 +32,37 @@ describe("the Vite plugin with namedPaths", () => {
     );
   });
 });
+
+describe("the Vite plugin and named packages", () => {
+  const namedPaths = { designSystem: ["@acme/ui/**"], localUi: ["src/ui/**"] };
+
+  it("serves a named package through the transform instead of pre-bundling it", () => {
+    const plugin = maple({ tagger: true, namedPaths });
+
+    expect(plugin.config?.()).toEqual({ optimizeDeps: { exclude: ["@acme/ui", "src"] } });
+  });
+
+  it("excludes nothing when tagging is off", () => {
+    expect("config" in maple({ namedPaths })).toBe(false);
+  });
+
+  it("has no config hook without namedPaths", () => {
+    expect("config" in maple({ tagger: true })).toBe(false);
+  });
+
+  it("transforms a named package's compiled file", async () => {
+    const plugin = maple({ tagger: true, root: "/repo", namedPaths });
+    const code = `import { jsx } from "react/jsx-runtime"; export const A = () => jsx("b", {});`;
+    const out = await plugin.transform?.(code, "/repo/node_modules/@acme/ui/dist/a.mjs");
+
+    expect(out?.code).toContain(`"data-maple-path": "designSystem"`);
+  });
+
+  it("leaves another package's file alone", async () => {
+    const plugin = maple({ tagger: true, root: "/repo", namedPaths });
+
+    expect(
+      await plugin.transform?.("export {}", "/repo/node_modules/lodash/a.mjs"),
+    ).toBeUndefined();
+  });
+});

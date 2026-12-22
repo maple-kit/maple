@@ -66,7 +66,8 @@ Not an environment variable: `namedPaths` is an option on the Vite plugin
 (`maple({ tagger, namedPaths })`) and on `withMaple`. It maps a group name to
 globs, and every component written in a matching file carries
 `data-maple-path="<name>"` in a preview. Globs are relative to `root`, in POSIX
-form, and the first group in key order wins. `docs/tagger.md` has the rules.
+form, and the first group in key order wins. A glob such as `@acme/ui/**` names
+a package in node_modules. `docs/tagger.md` has the rules and the limits.
 
 ```ts
 namedPaths: {

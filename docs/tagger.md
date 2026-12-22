@@ -193,6 +193,39 @@ group: the innermost group is the truth.
 
 It is stripped in production with every other `data-maple-` attribute.
 
+### Naming a package in node_modules
+
+A glob whose leading segments are literal names a package, matched by the part
+of the path after its **last** `node_modules/`, so it holds under pnpm's nested
+layout too:
+
+```ts
+namedPaths: { designSystem: ["@acme/ui/**"], localUi: ["src/components/ui/**"] }
+```
+
+A dependency is otherwise never touched. When a glob names it, its `.js`,
+`.mjs` and `.jsx` files go through a second pass over the compiled output:
+calls to `jsx`, `jsxs` and `jsxDEV` imported from `react/jsx-runtime` or
+`react/jsx-dev-runtime`, and to `createElement` (named, aliased, or through a
+`react` default or namespace import). A call that is a component root by the
+same rule gets `"data-maple-path": "<group>"` as the **last** prop; a `null`
+props argument becomes an object, and an identifier becomes
+`{ ...props, "data-maple-path": … }`. The key and a `jsxDEV`'s trailing
+arguments are untouched. No `data-maple-src` is written: the agent must not edit
+a dependency.
+
+- **Vite** excludes each named package from `optimizeDeps`, so dev serves it
+  through the transform instead of a pre-bundle. The cost is that the package
+  must be ESM and its files are requested one by one. Production builds have no
+  such cost.
+- **Next** adds a Turbopack rule for `*.js` and `*.mjs` per package, scoped by a
+  `condition: { path }`, beside any rule you already have for those keys, and a
+  webpack rule that includes the same packages.
+- **Not covered:** CommonJS packages, a namespace import of the JSX runtime
+  (`import * as rt from "react/jsx-runtime"`), a workspace package linked from
+  outside `node_modules`, and a wildcard scope such as `@acme/*`, which names no
+  single package: list each one.
+
 ## `data-maple-label`, which the tagger does not emit
 
 A reviewer's surface says "the Yield card", not "YieldCard". That name comes
@@ -237,7 +270,8 @@ That is correct: both are hints for reviewers, and production has none.
 - **Never tag in production.** The attributes name source paths. Leaking them is
   a disclosure, not a nuisance.
 - **Never tag host components the application did not write.** Tagging a
-  `node_modules` component gives the agent a path it must not edit.
+  `node_modules` component gives the agent a path it must not edit. The one
+  exception is a package a named path claims, and it gets a group name only.
 - **Never change runtime behaviour.** Attributes only; no wrappers, no extra
   elements, no changed prop identity. A React tree that renders differently
   under the tagger is a tagger bug.

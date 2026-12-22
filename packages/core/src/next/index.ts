@@ -10,7 +10,7 @@
  */
 
 import { ATTRIBUTE_PATTERN } from "../tagger/attributes.js";
-import { validateNamedPaths } from "../tagger/named-paths.js";
+import { packageNames, validateNamedPaths } from "../tagger/named-paths.js";
 
 import type { NamedPaths } from "../tagger/named-paths.js";
 
@@ -23,6 +23,9 @@ export const MAPLE_LOADER = "@maple-kit/core/loader";
  * silently does nothing — one of the two ways this used to go wrong.
  */
 export const TAGGED_FILES = "*.tsx";
+
+/** Where a named package's compiled files are; each rule is scoped by a path condition. */
+export const PACKAGE_FILES = ["*.js", "*.mjs"] as const;
 
 /**
  * The parts of a Next config this touches, typed loosely on purpose: `next` is
@@ -113,10 +116,32 @@ function loaderRule(options: WithMapleOptions) {
   };
 }
 
-/** The application's own rules, plus the one that tags. Preview builds only. */
+/** The application's own rules, plus the ones that tag. Preview builds only. */
 function rulesFor(config: NextConfigLike, options: WithMapleOptions): Bag {
   const existing = ((config.turbopack as Bag | undefined)?.["rules"] ?? {}) as Bag;
-  return { ...existing, [TAGGED_FILES]: { loaders: [loaderRule(options)] } };
+  const rules: Bag = { ...existing, [TAGGED_FILES]: { loaders: [loaderRule(options)] } };
+
+  const packages = packageNames(options.namedPaths);
+  if (packages.length === 0) return rules;
+  for (const key of PACKAGE_FILES) rules[key] = withPackageRule(existing[key], packages, options);
+  return rules;
+}
+
+/**
+ * Compiled packages: one rule per package, scoped by a path condition, beside
+ * any rule the application has for the key (Turbopack takes a list there).
+ */
+function withPackageRule(
+  existing: unknown,
+  packages: string[],
+  options: WithMapleOptions,
+): unknown {
+  const ours = packages.map((name) => ({
+    condition: { path: `**/node_modules/${name}/**` },
+    loaders: [loaderRule(options)],
+  }));
+  if (existing === undefined) return ours;
+  return [...(Array.isArray(existing) ? (existing as unknown[]) : [existing]), ...ours];
 }
 
 /** The part of a webpack config a rule is pushed onto. */
@@ -138,6 +163,19 @@ function webpackWith(existing: unknown, options: WithMapleOptions): unknown {
     const built = before ? before(config, context) : config;
     const rules = built.module?.rules ?? [];
     rules.push({ test: /\.tsx$/, exclude: /node_modules/, use: [loaderRule(options)] });
+    const packages = packageNames(options.namedPaths);
+    if (packages.length > 0) {
+      const include = packages.map((name) => packageDirectory(name));
+      rules.push({ test: /\.m?js$/, include, use: [loaderRule(options)] });
+    }
     return { ...built, module: { ...built.module, rules } };
   };
+}
+
+const SEPARATOR = "[\\\\/]";
+
+/** Matches the package under any layout, since a pnpm realpath nests node_modules. */
+function packageDirectory(name: string): RegExp {
+  const parts = name.split("/").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`${SEPARATOR}node_modules${SEPARATOR}${parts.join(SEPARATOR)}${SEPARATOR}`);
 }
