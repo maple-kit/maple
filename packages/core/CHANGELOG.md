@@ -1,5 +1,13 @@
 # @maple-kit/core
 
+## 0.26.0
+
+### Minor Changes
+
+- 2fb84fa: A `namedPaths` group can name npm packages: `{ shared: { packages: ["@acme/ui"] } }`. A group is a list of repository globs, or `{ files, packages }`; `packages` takes exact names and never globs inside a package, and a `files` glob never matches a file in `node_modules`. A named package's compiled `.js`, `.mjs` and `.jsx` files are tagged on `jsx`, `jsxs`, `jsxDEV` and `createElement` calls from React. `isTaggable` takes the tagger options, and `packageNames` no longer takes a root. The Vite plugin excludes named packages from `optimizeDeps`, and `withMaple` adds Turbopack and webpack rules for them. Other dependencies stay untouched.
+- e5a71eb: The tagger takes `namedPaths`, a map of group name to globs, on `maple()`, on `withMaple` and on the loader. Every component root written in a matching file carries `data-maple-path="<group>"` in a preview. New export `PATH_ATTRIBUTE` from `@maple-kit/core/tagger`.
+- 995fa01: Outline named-path groups on the page. A bare `d`, or the **Outline named paths** switch in the island's settings, outlines every element carrying `data-maple-path` in a colour per group, with a chip counting each group; the colour follows from the sorted group names. The `outlinePaths` prop, `?maple-paths=on|off` and a remembered per-origin choice set it. `@maple-kit/core/client` adds `outlinePaths` to `ClientState` and `MapleConfig`, `setOutlinePaths`, `togglesNamedPaths`, `NAMED_PATHS_SHORTCUT` and `outlineNamedPaths`; `@maple-kit/core/tagger` exports `PATH_ATTRIBUTE`. `@maple-kit/ui` adds `Maple.NamedPaths` (`@maple-kit/ui/marks`), included in `<Maple>`; its chip loads on demand.
+
 ## 0.25.0
 
 ### Minor Changes
