@@ -85,6 +85,66 @@ describe("a preview build with namedPaths", () => {
   });
 });
 
+describe("a preview build naming packages", () => {
+  const project = "/repo";
+
+  const namedPaths = { designSystem: { packages: ["@acme/ui", "lodash"] } };
+  const options = { preview: true, root: project, namedPaths } as const;
+  const loaders = [{ loader: MAPLE_LOADER, options: { root: project, namedPaths } }];
+
+  it("scopes a rule to each package's files by path condition", () => {
+    const rules = rulesOf(withMaple({}, options));
+
+    expect(rules["*.js"]).toEqual([
+      { condition: { path: "**/node_modules/@acme/ui/**" }, loaders },
+      { condition: { path: "**/node_modules/lodash/**" }, loaders },
+    ]);
+    expect(rules["*.mjs"]).toEqual(rules["*.js"]);
+    expect(rules["*.jsx"]).toEqual(rules["*.js"]);
+  });
+
+  it("adds no package rule when no glob names a package", () => {
+    const rules = rulesOf(
+      withMaple({}, { preview: true, root: project, namedPaths: { a: ["src/ui/**"] } }),
+    );
+
+    expect(Object.keys(rules)).toEqual([TAGGED_FILES]);
+  });
+
+  it("keeps a rule the application has for the same key, beside ours", () => {
+    const own = { loaders: ["their-loader"] };
+    const rules = rulesOf(withMaple({ turbopack: { rules: { "*.js": own } } }, options));
+
+    expect(rules["*.js"]).toHaveLength(3);
+    expect((rules["*.js"] as unknown[])[0]).toBe(own);
+  });
+
+  it("appends to a list the application already has", () => {
+    const rules = rulesOf(withMaple({ turbopack: { rules: { "*.mjs": ["a", "b"] } } }, options));
+
+    expect((rules["*.mjs"] as unknown[]).slice(0, 2)).toEqual(["a", "b"]);
+    expect(rules["*.mjs"]).toHaveLength(4);
+  });
+
+  it("adds a webpack rule that includes only those packages", () => {
+    const built: Record<string, unknown> = withMaple({}, options);
+    const hook = built["webpack"] as (
+      config: unknown,
+      context: unknown,
+    ) => { module: { rules: { test: RegExp; include?: RegExp[] }[] } };
+    const added = hook({ module: { rules: [] } }, {}).module.rules[1];
+
+    expect(added?.include?.map((re) => re.test("/r/node_modules/@acme/ui/dist/a.js"))).toEqual([
+      true,
+      false,
+    ]);
+    expect(added?.include?.[0]?.test("C:\\r\\node_modules\\@acme\\ui\\a.js")).toBe(true);
+    expect(added?.include?.[0]?.test("/r/node_modules/@acme/ui-kit/a.js")).toBe(false);
+    expect(added?.test.test("a.mjs")).toBe(true);
+    expect(added?.test.test("a.jsx")).toBe(true);
+  });
+});
+
 describe("every other build", () => {
   const built: Record<string, unknown> = withMaple({}, { preview: false });
 

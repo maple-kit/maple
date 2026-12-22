@@ -109,6 +109,16 @@ describe("component roots", () => {
       `function A() { return <React.Fragment><div /></React.Fragment>; }`,
       ["div"],
     ],
+    [
+      "a context provider, with its child as the root",
+      `function A() { return <Ctx.Provider value={1}><div /></Ctx.Provider>; }`,
+      ["div"],
+    ],
+    [
+      "a provider by name",
+      `function A() { return <ThemeProvider><Card /></ThemeProvider>; }`,
+      ["Card"],
+    ],
     ["a bare Fragment", `function A() { return <Fragment><div /></Fragment>; }`, ["div"]],
   ];
 
@@ -130,8 +140,27 @@ describe("which group is written", () => {
     );
   });
 
+  it("takes the files of an object group", () => {
+    expect(tag(code, undefined, { ui: { files: ["src/ui/**"] } })).toContain(
+      `${PATH_ATTRIBUTE}="ui"`,
+    );
+  });
+
   it("writes nothing in a file no group matches", () => {
     expect(tag(code, `${ROOT}/lib/Card.tsx`)).not.toContain(PATH_ATTRIBUTE);
+  });
+
+  const skipped = [
+    "src/ui/Card.stories.tsx",
+    "src/ui/Card.story.tsx",
+    "src/ui/Card.test.tsx",
+    "src/ui/Card.spec.tsx",
+    "src/ui/__tests__/Card.tsx",
+    "src/ui/__mocks__/Card.tsx",
+  ];
+
+  it.each(skipped)("writes nothing in %s, though a glob covers it", (file) => {
+    expect(tag(code, `${ROOT}/${file}`)).not.toContain(PATH_ATTRIBUTE);
   });
 
   it("writes nothing without namedPaths", () => {

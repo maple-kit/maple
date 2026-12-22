@@ -170,28 +170,73 @@ maple({
 ```
 
 `withMaple` takes the same option. A group name matches `/^[A-Za-z][\w-]*$/` and
-anything else throws when the plugin is created. Every glob is matched with
-Node's `path.matchesGlob` against the file's path relative to `root`, in POSIX
-form. Groups are tried in key order and the first match wins, so put the
+anything else throws when the plugin is created. A group is a list of globs, a
+shorthand for `{ files: [...] }`, or `{ files, packages }` with at least one
+non-empty list. Every `files` glob is matched with Node's `path.matchesGlob`
+against the file's path relative to `root`, in POSIX form, and never matches a
+file in `node_modules`. Groups are tried in key order and the first match wins, so put the
 narrow group first.
 
-The attribute goes on each component's **root** elements: an element, intrinsic
-or composite, with no intrinsic JSX ancestor inside the same function. That is
-what keeps the count one per component rather than one per node.
+The attribute goes on every element, intrinsic or composite, that has no
+intrinsic JSX ancestor inside the same function: the tagger marks every
+composite until the first intrinsic element. That is deliberate and not "one per
+component": a root composite such as a headless `Root` often renders no DOM, so
+nested composites like `Portal > Content > Close` each carry the group and the
+first one that reaches the DOM marks it.
 
-- A composite root is marked too, so a wrapper around a third-party primitive
-  marks the DOM node the primitive renders.
 - A fragment is not an element, so each of its top-level children is a root. A
   `<Fragment>` itself is skipped, because it takes no props.
+- A context provider (`X.Provider`, or a name ending in `Provider`) is skipped
+  the same way, and its children are roots.
 - Both branches of a ternary and a `&&` return are roots.
 - A callback is its own function, so the top element of a `.map` callback is a
   root even though it sits inside a `<ul>`.
+- A file named `*.stories.*`, `*.story.*`, `*.test.*` or `*.spec.*`, or under
+  `__tests__/` or `__mocks__/`, is never marked, even when a glob covers it.
 
 The attribute is written **last**. A component that spreads `{...props}` onto
 its root and is itself marked by its caller therefore ends up carrying its own
-group: the innermost group is the truth.
+group: the innermost group is the truth. A `Slot` or `asChild` pattern merges the
+child's props over its own, so the child's own group wins there too.
 
 It is stripped in production with every other `data-maple-` attribute.
+
+### Naming a package in node_modules
+
+A group's `packages` list names packages by exact npm name, `name` or
+`@scope/name`; a glob there throws. A file under `node_modules` belongs to the
+package named by the path after its **last** `node_modules/`, so it holds under
+pnpm's nested layout and for a nested install:
+
+```ts
+namedPaths: {
+  designSystem: { packages: ["@acme/ui"] },
+  localUi: ["src/components/ui/**"],
+}
+```
+
+A dependency is otherwise never touched. When a group names it, its `.js`,
+`.mjs` and `.jsx` files go through a second pass over the compiled output:
+calls to `jsx`, `jsxs` and `jsxDEV` imported from `react/jsx-runtime` or
+`react/jsx-dev-runtime`, and to `createElement` (named, aliased, or through a
+`react` default or namespace import). A call that is a component root by the
+same rule gets `"data-maple-path": "<group>"` as the **last** prop; a `null`
+props argument becomes an object, and an identifier or any other non-literal expression becomes
+`{ ...props, "data-maple-path": … }`, a new object that renders the same. The key and a `jsxDEV`'s trailing
+arguments are untouched. No `data-maple-src` is written: the agent must not edit
+a dependency.
+
+- **Vite** excludes each named package from `optimizeDeps`, so dev serves it
+  through the transform instead of a pre-bundle. The cost is that the package
+  must be ESM and its files are requested one by one. Production builds have no
+  such cost.
+- **Next** adds a Turbopack rule for `*.js`, `*.mjs` and `*.jsx` per package, scoped by a
+  `condition: { path }`, beside any rule you already have for those keys, and a
+  webpack rule that includes the same packages.
+- **Not covered:** CommonJS packages, a namespace import of the JSX runtime
+  (`import * as rt from "react/jsx-runtime"`), a workspace package linked from
+  outside `node_modules`, and part of a package: a package is named whole, never
+  by a glob inside it.
 
 ## `data-maple-label`, which the tagger does not emit
 
@@ -237,7 +282,8 @@ That is correct: both are hints for reviewers, and production has none.
 - **Never tag in production.** The attributes name source paths. Leaking them is
   a disclosure, not a nuisance.
 - **Never tag host components the application did not write.** Tagging a
-  `node_modules` component gives the agent a path it must not edit.
+  `node_modules` component gives the agent a path it must not edit. The one
+  exception is a package a group names, and it gets a group name only.
 - **Never change runtime behaviour.** Attributes only; no wrappers, no extra
   elements, no changed prop identity. A React tree that renders differently
   under the tagger is a tagger bug.

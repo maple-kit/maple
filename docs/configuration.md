@@ -64,13 +64,17 @@ The installation id is on the installation's settings URL —
 
 Not an environment variable: `namedPaths` is an option on the Vite plugin
 (`maple({ tagger, namedPaths })`) and on `withMaple`. It maps a group name to
-globs, and every component written in a matching file carries
-`data-maple-path="<name>"` in a preview. Globs are relative to `root`, in POSIX
-form, and the first group in key order wins. `docs/tagger.md` has the rules.
+a group, and every component written in a file of the group carries
+`data-maple-path="<name>"` in a preview. A group is a list of repository globs,
+relative to `root` in POSIX form, or `{ files, packages }`, where `packages` are
+exact npm names such as `@acme/ui`. The first group in key order wins.
+`docs/tagger.md` has the rules and the limits.
 
 ```ts
 namedPaths: {
-  localUi: ["src/components/ui/**"];
+  shared: { packages: ["@acme/ui"] },
+  local: ["src/components/**"],
+  both: { files: ["src/ui/**"], packages: ["@acme/icons"] },
 }
 ```
 

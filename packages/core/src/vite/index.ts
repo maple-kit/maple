@@ -8,7 +8,7 @@
 
 import { createMapleHandler, DEFAULT_BASE_PATH } from "../route/handler.js";
 import { toNodeMiddleware } from "../route/node.js";
-import { validateNamedPaths } from "../tagger/named-paths.js";
+import { packageNames, validateNamedPaths } from "../tagger/named-paths.js";
 import { isTaggable, tagSource } from "../tagger/transform.js";
 
 import type { RouteOptions } from "../route/handler.js";
@@ -26,6 +26,7 @@ export interface VitePluginLike {
   readonly name: string;
   readonly enforce?: "post" | "pre";
   transform?(code: string, id: string): Promise<{ code: string; map?: unknown } | undefined>;
+  config?(): { optimizeDeps: { exclude: string[] } } | undefined;
   configureServer?(server: ViteServerLike): void;
   configurePreviewServer?(server: ViteServerLike): void;
 }
@@ -57,15 +58,18 @@ export function maple(options: MapleViteOptions = {}): VitePluginLike {
   if (options.namedPaths !== undefined) validateNamedPaths(options.namedPaths);
   const taggerOptions = taggerOptionsFor(options);
 
+  const packages = tagger ? packageNames(options.namedPaths) : [];
   const mount = options.route === undefined ? undefined : middlewareFor(options.route);
 
   return {
     name: "maple",
     enforce: "pre",
     async transform(code: string, id: string) {
-      if (!tagger || !isTaggable(id)) return undefined;
+      if (!tagger || !isTaggable(id, taggerOptions)) return undefined;
       return tagSource(code, id.split("?")[0] ?? id, taggerOptions);
     },
+    // Served raw, so the transform sees the package: a pre-bundled one never reaches it.
+    ...(packages.length === 0 ? {} : { config: () => ({ optimizeDeps: { exclude: packages } }) }),
     ...(mount === undefined
       ? {}
       : {

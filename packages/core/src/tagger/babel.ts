@@ -17,10 +17,12 @@ import {
   PATH_ATTRIBUTE,
   SOURCE_ATTRIBUTE,
 } from "./attributes.js";
+import { collectRuntimeNames, tagCompiledCall } from "./compiled.js";
 import { componentNameFor } from "./component-name.js";
 import { isComponentRoot } from "./component-root.js";
 import { groupFor, validateNamedPaths } from "./named-paths.js";
 
+import type { RuntimeNames } from "./compiled.js";
 import type { NamedPaths } from "./named-paths.js";
 import type { types as BabelTypes, ConfigAPI, NodePath, PluginPass, Visitor } from "@babel/core";
 
@@ -50,6 +52,7 @@ export interface TaggerOptions {
 }
 
 const GROUP_KEY = "maple.group";
+const RUNTIME_KEY = "maple.runtime";
 const INTRINSIC = /^[a-z]/;
 
 /**
@@ -68,11 +71,17 @@ export function mapleTagger(
   return {
     name: "maple-tagger",
     visitor: {
-      Program(_path: NodePath<BabelTypes.Program>, state: PluginPass) {
-        state.set(
-          GROUP_KEY,
-          state.filename ? groupFor(namedPaths, state.filename, root) : undefined,
-        );
+      Program(path: NodePath<BabelTypes.Program>, state: PluginPass) {
+        const group = state.filename ? groupFor(namedPaths, state.filename, root) : undefined;
+        state.set(GROUP_KEY, group);
+        state.set(RUNTIME_KEY, group === undefined ? undefined : collectRuntimeNames(path));
+      },
+      CallExpression(path: NodePath<BabelTypes.CallExpression>, state: PluginPass) {
+        const group = state.get(GROUP_KEY) as string | undefined;
+        const names = state.get(RUNTIME_KEY) as RuntimeNames | undefined;
+        if (group !== undefined && names !== undefined) {
+          tagCompiledCall(path, names, group, api.types);
+        }
       },
       JSXOpeningElement(path: NodePath<BabelTypes.JSXOpeningElement>, state: PluginPass) {
         tag(path, state, api.types, root);
