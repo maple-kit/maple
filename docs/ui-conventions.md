@@ -124,7 +124,8 @@ Passage picking is left alone, since it needs the browser's own selection.
 ## The bundle budget
 
 The adopted stylesheet, the root with marks, the island and the icons, the
-composer, the picker and the mock box each have a gzipped budget of their own.
+composer, the picker, the mock box and the named-path chip each have a gzipped
+budget of their own.
 The numbers live only in `packages/ui/scripts/size.js`, which runs
 as the second half of this package's `build`, so the existing CI build job
 enforces it. It measures this package's own emitted modules; `react` is a peer

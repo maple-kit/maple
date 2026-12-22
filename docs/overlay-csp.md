@@ -32,6 +32,9 @@ CSSOM string APIs are not CSP-checked. Positions are pinned with
 
 `createOverlayStyleSheet` in `@maple-kit/core/overlay` is the only way styles
 enter the overlay, which keeps the rule enforceable by reading one function.
+One sheet made by it is adopted outside the shadow root: the named-path
+outlines, into the host document while `d` is on, removed when it goes off
+([named-paths.md](./named-paths.md)).
 
 The overlay's own styles are a string constant rather than a CSS file behind a
 loader: `buildOverlayCss` in `@maple-kit/ui` composes it from the token table
