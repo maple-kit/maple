@@ -1,5 +1,14 @@
 # @maple-kit/mock
 
+## 0.26.0
+
+### Patch Changes
+
+- Updated dependencies [2fb84fa]
+- Updated dependencies [e5a71eb]
+- Updated dependencies [995fa01]
+  - @maple-kit/core@0.26.0
+
 ## 0.25.0
 
 ### Patch Changes

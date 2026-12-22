@@ -1,5 +1,20 @@
 # @maple-kit/ui
 
+## 0.26.0
+
+### Minor Changes
+
+- 995fa01: Outline named-path groups on the page. A bare `d`, or the **Outline named paths** switch in the island's settings, outlines every element carrying `data-maple-path` in a colour per group, with a chip counting each group; the colour follows from the sorted group names. The `outlinePaths` prop, `?maple-paths=on|off` and a remembered per-origin choice set it. `@maple-kit/core/client` adds `outlinePaths` to `ClientState` and `MapleConfig`, `setOutlinePaths`, `togglesNamedPaths`, `NAMED_PATHS_SHORTCUT` and `outlineNamedPaths`; `@maple-kit/core/tagger` exports `PATH_ATTRIBUTE`. `@maple-kit/ui` adds `Maple.NamedPaths` (`@maple-kit/ui/marks`), included in `<Maple>`; its chip loads on demand.
+
+### Patch Changes
+
+- Updated dependencies [2fb84fa]
+- Updated dependencies [e5a71eb]
+- Updated dependencies [995fa01]
+  - @maple-kit/core@0.26.0
+  - @maple-kit/mock@0.26.0
+  - @maple-kit/react@0.26.0
+
 ## 0.25.0
 
 ### Minor Changes
